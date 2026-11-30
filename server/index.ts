@@ -12611,7 +12611,11 @@ const guaiJeepayNotify = createGuaiJeepayNotifyHandler({
   plans: () => guaiBillingConfig().plans ?? [],
   // Keep the public endpoint fail-closed until the host's real credit/membership
   // module is wired. A payment notification must not be acknowledged early.
-  fulfill: undefined,
+  fulfill: async (order) => {
+    const plan = guaiBillingConfig().plans?.find((item) => item.skuId === order.skuId);
+    if (!plan?.includedCredits || !Number.isSafeInteger(plan.includedCredits)) throw new Error("套餐积分未配置");
+    await guaiBillingOrders.grantCredits(order, plan.includedCredits);
+  },
 });
 ROUTES.push(async (context) => {
   if (!context.path.startsWith("/api/guai-billing/")) return PASS;

@@ -39,6 +39,12 @@ export class GuaiBillingSqliteStore implements GuaiBillingOrderStore {
       PRIMARY KEY (customer_id, idempotency_key),
       UNIQUE (customer_id, order_id)
     );`);
+    this.db.exec(`CREATE TABLE IF NOT EXISTS guai_billing_grants (
+      order_id TEXT PRIMARY KEY,
+      customer_id TEXT NOT NULL,
+      credits INTEGER NOT NULL,
+      created_at INTEGER NOT NULL
+    );`);
   }
 
   async get(customerId: string, orderId: string): Promise<GuaiBillingOrderRecord | null> {
@@ -78,6 +84,24 @@ export class GuaiBillingSqliteStore implements GuaiBillingOrderStore {
       WHERE customer_id = ? AND idempotency_key = ? AND request_hash = ?`)
       .run(record.orderId, record.skuId, record.status, record.checkoutUrl ?? null, Date.now(), record.customerId, record.idempotencyKey, record.requestHash);
     if (result.changes !== 1) throw new Error("Guai billing order update did not match its idempotency reservation");
+  }
+
+  async grantCredits(order: GuaiBillingOrderRecord, credits: number): Promise<void> {
+    if (!Number.isSafeInteger(credits) || credits <= 0) throw new Error("Invalid billing grant");
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const existing = this.db.prepare("SELECT customer_id FROM guai_billing_grants WHERE order_id = ?").get(order.orderId);
+      if (!existing) this.db.prepare("INSERT INTO guai_billing_grants (order_id, customer_id, credits, created_at) VALUES (?, ?, ?, ?)").run(order.orderId, order.customerId, credits, Date.now());
+      this.db.exec("COMMIT");
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  async credits(customerId: string): Promise<number> {
+    const row = this.db.prepare("SELECT COALESCE(SUM(credits), 0) AS credits FROM guai_billing_grants WHERE customer_id = ?").get(customerId) as { credits?: number } | undefined;
+    return Number(row?.credits ?? 0);
   }
 
   close(): void { this.db.close(); }

@@ -35,4 +35,12 @@ describe("Jeepay public notification", () => {
     expect((await fetch(url, { method: "POST", body: JSON.stringify(body) })).status).toBe(200);
     expect(grants).toBe(1); expect(getStored().status).toBe("paid");
   });
+
+  it("passes the configured plan credit grant to fulfillment", async () => {
+    let credits = 0;
+    const { url } = await serve({ fulfill: async (order) => { credits += config.plans!.find((plan) => plan.skuId === order.skuId)!.amountMinor!; } });
+    const body = signed({ mchNo: "mch", appId: "app", mchOrderNo: "order-1", paidAmount: 1980, state: 2 });
+    expect((await fetch(url, { method: "POST", body: JSON.stringify(body) })).status).toBe(200);
+    expect(credits).toBe(1980);
+  });
 });
