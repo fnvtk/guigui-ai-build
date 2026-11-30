@@ -45,6 +45,10 @@ export class GuaiBillingSqliteStore implements GuaiBillingOrderStore {
     return toRecord(this.db.prepare("SELECT * FROM guai_billing_orders WHERE customer_id = ? AND order_id = ?").get(customerId, orderId));
   }
 
+  async getByOrderId(orderId: string): Promise<GuaiBillingOrderRecord | null> {
+    return toRecord(this.db.prepare("SELECT * FROM guai_billing_orders WHERE order_id = ?").get(orderId));
+  }
+
   async getByIdempotencyKey(customerId: string, key: string): Promise<GuaiBillingOrderRecord | null> {
     return toRecord(this.db.prepare("SELECT * FROM guai_billing_orders WHERE customer_id = ? AND idempotency_key = ?").get(customerId, key));
   }

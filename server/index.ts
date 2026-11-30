@@ -2,6 +2,7 @@ import { guaiSurfacePlan, guaiOffersSurface, guaiRemovedDesktopPath } from "./gu
 import { createGuaiBilling } from "./guai-billing.ts";
 import { GuaiBillingSqliteStore } from "./guai-billing-store.ts";
 import { createGuaiBillingRoutes } from "./routes/guai-billing.ts";
+import { createGuaiJeepayNotifyHandler } from "./routes/guai-jeepay-notify.ts";
 // Import first: it reads a Cloud home's secrets off the launcher's pipe before any module can start a process.
 import { BOOT_CLOUD_SECRETS } from "./cloud-secrets-boot.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -12603,6 +12604,15 @@ const guaiBillingRoutes = createGuaiBillingRoutes({
   customerId: (auth) => auth.kind === "loopback" && auth.scopes.includes("admin") && auth.trust !== "service" && !auth.companionDevice
     ? `guai-${createHash("sha256").update(ENVIRONMENT_ID).digest("hex")}` : null,
 });
+const guaiJeepayNotify = createGuaiJeepayNotifyHandler({
+  config: guaiBillingConfig,
+  findOrder: (orderId) => guaiBillingOrders.getByOrderId(orderId),
+  updateOrder: (order) => guaiBillingOrders.update(order),
+  plans: () => guaiBillingConfig().plans ?? [],
+  // Keep the public endpoint fail-closed until the host's real credit/membership
+  // module is wired. A payment notification must not be acknowledged early.
+  fulfill: undefined,
+});
 ROUTES.push(async (context) => {
   if (!context.path.startsWith("/api/guai-billing/")) return PASS;
   const { auth } = context;
@@ -12811,6 +12821,7 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
       return;
     }
     // Two public routes come first; everything else needs the loopback owner or a paired session with the right scope.
+    if (path === "/api/billing/notify/jeepay") return guaiJeepayNotify(req, res, () => readBody(req));
     if (method === "GET" && !path.startsWith("/api/") && !path.startsWith("/.well-known/") && (moveFreeze.screen(path) ? (res.writeHead(302, { location: moveFreeze.screen(path)!, "cache-control": "no-store" }).end(), true) : serveStatic(res, path, STATIC_DIR))) return;
     if (method === "GET" && path === "/.well-known/openmausbot/environment") {
       return json(res, 200, environmentDescriptor({ environmentId: ENVIRONMENT_ID, ...TEAM_LABEL, desktopManaged: DESKTOP_MANAGED, emailSignIn: !HOSTED_WORKSPACE && !CLOUD_HOME && emailSignIn.enabled(), sharedComputers: lendingEnabled(), cloudHome: Boolean(CLOUD_HOME), cloudTeam: CLOUD_TEAM !== null, ownHome: ownHome.takesMove() }));
