@@ -1,0 +1,19 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "乖乖AI Jeepay 收费接口", "version": "1.0.0", "description": "接口契约；商户密钥只在支付系统服务端保存，不导入 APifox。" },
+  "servers": [{ "url": "https://api.pay.quwanzhi.com" }],
+  "paths": {
+    "/api/pay/unifiedOrder": {
+      "post": { "summary": "创建统一支付订单", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/JeepayRequest" }, "example": { "mchNo": "M1794764707", "appId": "6af9efa5e4b0f26ea24f258a", "version": "1.0", "signType": "MD5", "reqTime": "1730000000000", "mchOrderNo": "guai-demo-order", "wayCode": "WX_NATIVE", "amount": 1980, "currency": "cny", "subject": "乖乖AI普通版", "body": "乖乖AI普通版月度会员", "notifyUrl": "https://pay.quwanzhi.com/api/billing/notify/jeepay", "returnUrl": "https://www.quwanzhi.com/billing/result", "sign": "SERVER_GENERATED" } } } }, "responses": { "200": { "description": "Jeepay response with data.payOrderId and data.payData" } } }
+    },
+    "/api/pay/query": {
+      "post": { "summary": "查询支付订单", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/JeepayQueryRequest" } } } }, "responses": { "200": { "description": "Jeepay response with data.state" } } }
+    }
+  },
+  "components": {
+    "schemas": {
+      "JeepayRequest": { "type": "object", "required": ["mchNo", "appId", "version", "signType", "reqTime", "mchOrderNo", "wayCode", "amount", "subject", "body", "sign"], "properties": { "mchNo": { "type": "string" }, "appId": { "type": "string" }, "version": { "type": "string", "example": "1.0" }, "signType": { "type": "string", "example": "MD5" }, "reqTime": { "type": "string" }, "mchOrderNo": { "type": "string" }, "wayCode": { "type": "string", "example": "WX_NATIVE" }, "amount": { "type": "integer", "description": "金额，单位：分" }, "currency": { "type": "string", "example": "cny" }, "subject": { "type": "string" }, "body": { "type": "string" }, "notifyUrl": { "type": "string", "format": "uri" }, "returnUrl": { "type": "string", "format": "uri" }, "sign": { "type": "string", "description": "服务端生成的 MD5 大写签名" } } },
+      "JeepayQueryRequest": { "type": "object", "required": ["mchNo", "appId", "version", "signType", "reqTime", "sign"], "properties": { "mchNo": { "type": "string" }, "appId": { "type": "string" }, "version": { "type": "string" }, "signType": { "type": "string" }, "reqTime": { "type": "string" }, "payOrderId": { "type": "string" }, "mchOrderNo": { "type": "string" }, "sign": { "type": "string" } } }
+    }
+  }
+}

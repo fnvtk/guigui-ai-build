@@ -1,7 +1,8 @@
+import { createHash } from "node:crypto";
 import type { GuaiBillingBalance, GuaiBillingCatalog, GuaiBillingMembership, GuaiBillingPlan, GuaiCheckoutOrder, GuaiCheckoutStatus } from "../shared/guai-billing.ts";
 
 export interface GuaiBillingConfig {
-  provider?: "generic" | "karuo-ai";
+  provider?: "generic" | "karuo-ai" | "jeepay";
   sessionCookie?: string;
   apiUrl?: string;
   apiToken?: string;
@@ -13,6 +14,14 @@ export interface GuaiBillingConfig {
   referenceSource?: { file: string; url: string; checkedAt: string; scope: string };
   baseUrl?: string;
   appToken?: string;
+  merchantNo?: string;
+  appId?: string;
+  appSecret?: string;
+  wayCode?: string;
+  currency?: string;
+  notifyUrl?: string;
+  returnUrl?: string;
+  jeepayPaymentChannelsLiveVerified?: boolean;
   returnTargetId?: string;
   catalogPath?: string;
   orderPathTemplate?: string;
@@ -45,7 +54,9 @@ export interface GuaiBillingDeps {
 }
 
 export function guaiBillingApiUrl(config: GuaiBillingConfig): string | undefined { return config.apiUrl ?? config.baseUrl ?? (config.provider === "karuo-ai" ? "https://kr-ai.quwanzhi.com" : undefined); }
-export function guaiBillingApiToken(config: GuaiBillingConfig): string | undefined { return config.provider === "karuo-ai" ? config.sessionCookie : config.apiToken ?? config.appToken; }
+export function guaiBillingApiToken(config: GuaiBillingConfig): string | undefined {
+  return config.provider === "karuo-ai" ? config.sessionCookie : config.provider === "jeepay" ? undefined : config.apiToken ?? config.appToken;
+}
 export function guaiBillingStatusPath(config: GuaiBillingConfig): string | undefined { return config.statusPath ?? config.orderPathTemplate; }
 
 export class GuaiBillingError extends Error {
@@ -84,6 +95,66 @@ function endpoint(base: URL, path: string): URL {
 
 function recordPayload(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+
+export function jeepaySign(fields: Record<string, unknown>, appSecret: string): string {
+  const content = Object.entries(fields)
+    .filter(([key, value]) => key.toLowerCase() !== "sign" && value !== undefined && value !== null && String(value) !== "")
+    .sort(([left], [right]) => left.toLowerCase().localeCompare(right.toLowerCase()) || left.localeCompare(right))
+    .map(([key, value]) => `${key}=${String(value)}`)
+    .join("&");
+  return createHash("md5").update(`${content}&key=${appSecret}`, "utf8").digest("hex").toUpperCase();
+}
+
+function jeepayCodeOk(value: unknown): boolean { return value === 0 || value === "0"; }
+
+function jeepayStatus(state: unknown): GuaiCheckoutStatus {
+  if (state === 0 || state === "0") return "created";
+  if (state === 1 || state === "1") return "pending";
+  if (state === 2 || state === "2") return "paid";
+  if (state === 3 || state === "3" || state === 4 || state === "4") return "failed";
+  if (state === 5 || state === "5" || state === 6 || state === "6") return "expired";
+  return "unknown";
+}
+
+function jeepayPayDataUrl(value: unknown): string | undefined {
+  const raw = typeof value === "string" ? value : null;
+  if (!raw) return undefined;
+  const candidates = [raw];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const data = parsed as Record<string, unknown>;
+      for (const key of ["url", "payUrl", "qrCode", "qrCodeUrl"]) if (typeof data[key] === "string") candidates.push(data[key]);
+    }
+  } catch { /* payData is often a direct URL rather than JSON */ }
+  for (const candidate of candidates) {
+    try {
+      const url = new URL(candidate);
+      if (url.protocol === "https:" && !url.username && !url.password) return url.toString();
+      if (url.protocol === "weixin:" && url.hostname === "wxpay" && url.pathname === "/bizpayurl" && !url.username && !url.password && !url.port && !url.hash && [...url.searchParams.keys()].length === 1 && url.searchParams.has("pr") && url.searchParams.get("pr")?.trim()) return url.toString();
+    } catch { /* invalid payData is returned without a checkout URL */ }
+  }
+  return undefined;
+}
+
+function jeepayOrder(value: unknown): { orderId: string; status: GuaiCheckoutStatus; checkoutUrl?: string } | null {
+  const root = recordPayload(value);
+  const data = recordPayload(root?.data);
+  if (!root || !jeepayCodeOk(root.code) || !data) return null;
+  const orderId = typeof data.payOrderId === "string" && ORDER_RE.test(data.payOrderId) ? data.payOrderId : typeof data.mchOrderNo === "string" && ORDER_RE.test(data.mchOrderNo) ? data.mchOrderNo : null;
+  if (!orderId) return null;
+  const checkoutUrl = jeepayPayDataUrl(data.payData);
+  return { orderId, status: jeepayStatus(data.orderState), ...(checkoutUrl ? { checkoutUrl } : {}) };
+}
+
+function jeepayOrderStatus(value: unknown, orderId: string): { status: GuaiCheckoutStatus } | null {
+  const root = recordPayload(value);
+  const data = recordPayload(root?.data);
+  if (!root || !jeepayCodeOk(root.code) || !data) return null;
+  const returnedId = data.payOrderId ?? data.mchOrderNo;
+  if (typeof returnedId !== "string" || returnedId !== orderId || typeof data.state !== "number" && typeof data.state !== "string") return null;
+  return { status: jeepayStatus(data.state) };
 }
 
 function validPlan(value: unknown): value is GuaiBillingPlan {
@@ -176,16 +247,19 @@ export function createGuaiBilling(deps: GuaiBillingDeps) {
   const readiness = (config: GuaiBillingConfig) => {
     const base = allowedBaseUrl(guaiBillingApiUrl(config));
     const token = typeof guaiBillingApiToken(config) === "string" && guaiBillingApiToken(config)!.trim().length > 0;
+    const jeepayReady = config.provider === "jeepay" && !!base && !!config.merchantNo && !!config.appId && !!config.appSecret && !!config.wayCode;
     const checkoutReady = config.provider === "karuo-ai"
       ? !!base && token
-      : !!base && token && typeof config.returnTargetId === "string" && config.returnTargetId.length > 0;
-    return { base, checkoutReady, configured: !!base || token || !!config.returnTargetId };
+      : config.provider === "jeepay"
+        ? jeepayReady
+        : !!base && token && typeof config.returnTargetId === "string" && config.returnTargetId.length > 0;
+    return { base, checkoutReady, configured: !!base || token || !!config.returnTargetId || jeepayReady };
   };
   const request = async (url: URL, token: string, init: RequestInit = {}, configForRequest?: GuaiBillingConfig): Promise<unknown> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? 8_000);
     try {
-      const authHeaders = configForRequest?.provider === "karuo-ai" ? (token ? { cookie: token } : {}) : { authorization: `Bearer ${token}` };
+      const authHeaders = configForRequest?.provider === "karuo-ai" ? (token ? { cookie: token } : {}) : configForRequest?.provider === "jeepay" ? {} : token ? { authorization: `Bearer ${token}` } : {};
       const response = await doFetch(url, { ...init, headers: { ...authHeaders, accept: "application/json", ...init.headers }, redirect: "error", signal: controller.signal });
       const text = await response.text();
       let body: unknown = null;
@@ -202,6 +276,14 @@ export function createGuaiBilling(deps: GuaiBillingDeps) {
     } finally { clearTimeout(timer); }
   };
   const providerCatalog = async (config: GuaiBillingConfig, base: URL, token: string): Promise<{ plans: GuaiBillingPlan[]; paymentChannelsLiveVerified: boolean } | null> => {
+    if (config.provider === "jeepay") {
+      const live = config.jeepayPaymentChannelsLiveVerified === true;
+      const plans = (config.plans ?? []).filter(validPlan).map((plan) => {
+        const purchasable = live && typeof plan.amountMinor === "number" && Number.isInteger(plan.amountMinor) && plan.amountMinor > 0 && plan.referenceOnly !== true && plan.checkoutEnabled !== false;
+        return { ...plan, availability: purchasable ? "available" as const : "reference_only" as const, checkoutEnabled: purchasable };
+      });
+      return plans.length ? { plans, paymentChannelsLiveVerified: live } : null;
+    }
     if (!config.catalogPath && config.provider !== "karuo-ai") return null;
     const catalogPath = config.provider === "karuo-ai" ? "/api/billing/plans" : config.catalogPath;
     if (!catalogPath) return null;
@@ -216,8 +298,8 @@ export function createGuaiBilling(deps: GuaiBillingDeps) {
       const config = deps.config();
       const state = readiness(config);
       const token = guaiBillingApiToken(config);
-      const message = !state.base ? "支付服务未配置" : config.provider === "karuo-ai" && !token ? "卡若AI支付服务会话未授权；当前仅可读取公开套餐目录" : config.provider !== "karuo-ai" && !token ? "支付服务未配置" : config.provider !== "karuo-ai" && !config.returnTargetId ? "支付返回目标未配置" : undefined;
-      if (state.base && (token || config.provider === "karuo-ai") && (config.catalogPath || config.provider === "karuo-ai")) {
+      const message = !state.base ? "乖乖AI支付接口未配置" : config.provider === "karuo-ai" && !token ? "乖乖AI支付接口未授权；当前仅展示套餐，暂不能购买" : config.provider === "jeepay" && (!config.merchantNo || !config.appId || !config.appSecret || !config.wayCode) ? "乖乖AI支付商户配置未完成；当前仅展示套餐" : config.provider !== "karuo-ai" && config.provider !== "jeepay" && !token ? "乖乖AI支付接口未授权" : config.provider !== "karuo-ai" && config.provider !== "jeepay" && !config.returnTargetId ? "乖乖AI支付返回地址未配置" : undefined;
+      if (state.base && (token || config.provider === "karuo-ai" || config.provider === "jeepay") && (config.catalogPath || config.provider === "karuo-ai" || config.provider === "jeepay")) {
         const catalog = await providerCatalog(config, state.base, token ?? "");
         if (!catalog) throw new GuaiBillingError(502, "支付服务套餐目录格式无效");
         const referenceOnly = !catalog.paymentChannelsLiveVerified || catalog.plans.some((plan) => plan.referenceOnly === true);
@@ -240,16 +322,18 @@ export function createGuaiBilling(deps: GuaiBillingDeps) {
       const config = deps.config();
       const state = readiness(config);
       const token = guaiBillingApiToken(config);
-      if (!state.checkoutReady || !state.base || !token) throw new GuaiBillingError(503, "支付服务未配置完整");
+      if (!state.checkoutReady || !state.base || (config.provider !== "jeepay" && !token)) throw new GuaiBillingError(503, "支付服务未配置完整");
       const requestHash = `${customerId}\n${skuId}`;
       const existing = await deps.orders.getByIdempotencyKey(customerId, idempotencyKey);
       if (existing) {
         if (existing.requestHash !== requestHash) throw new GuaiBillingError(409, "幂等键已用于其他套餐");
         if (!existing.orderId.startsWith("pending-")) return { orderId: existing.orderId, skuId: existing.skuId, status: existing.status, ...(existing.checkoutUrl ? { checkoutUrl: existing.checkoutUrl } : {}) };
       }
-      const catalog = await providerCatalog(config, state.base, token);
+      const catalog = await providerCatalog(config, state.base, token ?? "");
       if (!catalog) throw new GuaiBillingError(503, "本地收费模块目录未接入，暂不能创建订单");
-      if (!catalog.paymentChannelsLiveVerified) throw new GuaiBillingError(503, "卡若AI支付宝渠道尚未验证，暂不能创建订单");
+      if (!catalog.paymentChannelsLiveVerified) {
+        throw new GuaiBillingError(503, config.provider === "karuo-ai" ? "卡若AI支付宝渠道尚未验证，暂不能创建订单" : "本地支付渠道尚未验证，暂不能创建订单");
+      }
       const plan = catalog.plans.find((item) => item.skuId === skuId && item.availability === "available" && item.checkoutEnabled !== false);
       if (!plan) throw new GuaiBillingError(409, "套餐不在支付服务的可购买目录中");
       let reservation = existing;
@@ -265,13 +349,31 @@ export function createGuaiBilling(deps: GuaiBillingDeps) {
         }
       }
       if (!reservation) throw new GuaiBillingError(503, "订单预留状态暂不可读，请使用原幂等键重试");
+      if (config.provider === "jeepay" && (!Number.isInteger(plan.amountMinor) || plan.amountMinor! <= 0)) {
+        throw new GuaiBillingError(409, "Jeepay 套餐缺少有效的分金额");
+      }
       try {
-        const body = await request(endpoint(state.base, config.provider === "karuo-ai" ? "/api/billing/create-order" : "/v1/checkout-sessions"), token, {
+        const jeepayPayload = config.provider === "jeepay" ? {
+          mchNo: config.merchantNo!, appId: config.appId!, version: "1.0", signType: "MD5", reqTime: String(Date.now()),
+          mchOrderNo: reservation.orderId, wayCode: config.wayCode!, amount: plan.amountMinor!, currency: config.currency ?? "cny",
+          subject: plan.name, body: plan.description ?? plan.name, ...(config.notifyUrl ? { notifyUrl: config.notifyUrl } : {}),
+          ...(config.returnUrl ? { returnUrl: config.returnUrl } : {}),
+        } : null;
+        const body = await request(endpoint(state.base, config.provider === "karuo-ai" ? "/api/billing/create-order" : config.provider === "jeepay" ? "/api/pay/unifiedOrder" : "/v1/checkout-sessions"), token ?? "", {
           method: "POST",
-          headers: { "content-type": "application/json", "Idempotency-Key": idempotencyKey },
-          body: JSON.stringify(config.provider === "karuo-ai" ? { kind: "subscription", planId: skuId, cycle: "once", provider: "alipay" } : { customerId, skuId, returnTargetId: config.returnTargetId }),
+          headers: { "content-type": "application/json", ...(config.provider === "generic" ? { "Idempotency-Key": idempotencyKey } : {}) },
+          body: JSON.stringify(config.provider === "karuo-ai"
+            ? { kind: "subscription", planId: skuId, cycle: "once", provider: "alipay" }
+            : config.provider === "jeepay"
+              ? { ...jeepayPayload, sign: jeepaySign(jeepayPayload!, config.appSecret!) }
+              : { customerId, skuId, returnTargetId: config.returnTargetId }),
         }, config);
-        const result = config.provider === "karuo-ai" ? karuoOrder(body) : responseOrder(body);
+        const result = config.provider === "karuo-ai" ? karuoOrder(body) : config.provider === "jeepay" ? jeepayOrder(body) : responseOrder(body);
+        if (!result && config.provider === "jeepay") {
+          const root = recordPayload(body);
+          const message = typeof root?.msg === "string" && root.msg.trim() ? root.msg : "Jeepay 未返回有效订单";
+          throw new GuaiBillingError(502, message);
+        }
         if (!result) throw new GuaiBillingError(502, "支付服务未返回有效订单");
         const record = { ...reservation, orderId: result.orderId, status: result.status, ...(result.checkoutUrl ? { checkoutUrl: result.checkoutUrl } : {}) };
         await deps.orders.update(record);
@@ -287,19 +389,37 @@ export function createGuaiBilling(deps: GuaiBillingDeps) {
       const config = deps.config();
       const state = readiness(config);
       const token = guaiBillingApiToken(config);
-      if (!state.base || !token) throw new GuaiBillingError(503, "支付服务未配置完整");
+      const orderReady = config.provider === "jeepay" ? state.checkoutReady : !!state.base && !!token;
+      if (!orderReady || !state.base) throw new GuaiBillingError(503, "支付服务未配置完整");
       const order = await deps.orders.get(customerId, orderId);
       if (!order) throw new GuaiBillingError(404, "订单不存在");
       if (config.provider === "karuo-ai") {
-        const body = await request(endpoint(state.base, "/api/billing/orders"), token, {}, config);
+        const body = await request(endpoint(state.base, "/api/billing/orders"), token ?? "", {}, config);
         const result = karuoOrderStatus(body, orderId);
         if (!result) throw new GuaiBillingError(502, "支付服务未返回有效订单状态");
         const updated = { ...order, status: result.status };
         await deps.orders.update(updated);
         return { orderId, skuId: order.skuId, status: result.status };
       }
+      if (config.provider === "jeepay") {
+        const payload = { mchNo: config.merchantNo!, appId: config.appId!, version: "1.0", signType: "MD5", reqTime: String(Date.now()), payOrderId: orderId };
+        const body = await request(endpoint(state.base, "/api/pay/query"), "", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ...payload, sign: jeepaySign(payload, config.appSecret!) }),
+        }, config);
+        const result = jeepayOrderStatus(body, orderId);
+        if (!result) {
+          const root = recordPayload(body);
+          const message = typeof root?.msg === "string" && root.msg.trim() ? root.msg : "Jeepay 未返回有效订单状态";
+          throw new GuaiBillingError(502, message);
+        }
+        const updated = { ...order, status: result.status };
+        await deps.orders.update(updated);
+        return { orderId, skuId: order.skuId, status: result.status };
+      }
       const path = (guaiBillingStatusPath(config) ?? "/v1/orders/{orderId}").replace("{orderId}", encodeURIComponent(orderId));
-      const body = await request(endpoint(state.base, path), token, {}, config);
+      const body = await request(endpoint(state.base, path), token ?? "", {}, config);
       const result = responseOrder(body);
       if (!result || result.orderId !== orderId) throw new GuaiBillingError(502, "支付服务未返回有效订单状态");
       const updated = { ...order, status: result.status, ...(result.checkoutUrl ? { checkoutUrl: result.checkoutUrl } : {}) };

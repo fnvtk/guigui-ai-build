@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { api } from "@/state/store";
 import { Card } from "./SettingsPrimitives";
-import type { GuaiBillingCatalog, GuaiBillingMembership, GuaiBillingPlan, GuaiCheckoutOrder } from "../../shared/guai-billing";
+import type { GuaiBillingBalance, GuaiBillingCatalog, GuaiBillingMembership, GuaiBillingPlan, GuaiCheckoutOrder } from "../../shared/guai-billing";
 
 const REFERENCE_PLANS: Array<GuaiBillingPlan & { monthlyCredits: string }> = [
   { skuId: "reference-standard-monthly", name: "普通版", displayPrice: "¥19.8/月", availability: "reference_only", monthlyCredits: "2,000积分/月" },
@@ -35,6 +35,7 @@ function orderStatus(order: GuaiCheckoutOrder, verified: boolean): string {
 export function GuaiBillingSettings() {
   const [catalog, setCatalog] = useState<GuaiBillingCatalog | null>(null);
   const [membershipReadback, setMembershipReadback] = useState<{ status: "checking" | "verified" | "unavailable"; value?: GuaiBillingMembership }>({ status: "checking" });
+  const [balanceReadback, setBalanceReadback] = useState<{ status: "checking" | "verified" | "unavailable"; value?: GuaiBillingBalance }>({ status: "checking" });
   const [order, setOrder] = useState<GuaiCheckoutOrder | null>(null);
   const [orderVerified, setOrderVerified] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -54,11 +55,23 @@ export function GuaiBillingSettings() {
     }
   };
 
+  const refreshBalance = async () => {
+    setBalanceReadback({ status: "checking" });
+    try {
+      const value = await api<GuaiBillingBalance>("/api/guai-billing/balance");
+      if (!Number.isFinite(value.availableCredits) || value.availableCredits < 0 || !Number.isFinite(value.reservedCredits) || value.reservedCredits < 0) throw new Error("积分余额格式无效");
+      setBalanceReadback({ status: "verified", value });
+    } catch {
+      setBalanceReadback({ status: "unavailable" });
+    }
+  };
+
   const reload = async () => {
     setError(null);
     const [catalogResult] = await Promise.allSettled([
       api<GuaiBillingCatalog>("/api/guai-billing/catalog"),
       refreshMembership(),
+      refreshBalance(),
     ]);
     if (catalogResult.status === "fulfilled") setCatalog(catalogResult.value);
     else setError(messageOf(catalogResult.reason, "读取会员套餐失败"));
@@ -73,7 +86,7 @@ export function GuaiBillingSettings() {
       const latest = await api<GuaiCheckoutOrder>(`/api/guai-billing/checkout/${encodeURIComponent(orderId)}`);
       setOrder({ ...latest, checkoutUrl: checkoutTarget(latest.checkoutUrl)?.href ?? checkoutTarget(original?.checkoutUrl)?.href });
       setOrderVerified(true);
-      if (latest.status === "paid") await refreshMembership();
+      if (latest.status === "paid") await Promise.all([refreshMembership(), refreshBalance()]);
     } catch (cause) {
       if (original) { setOrder(original); setOrderVerified(false); }
       setError(`${messageOf(cause, "订单状态读取失败")}；当前未确认支付状态。`);
@@ -106,14 +119,14 @@ export function GuaiBillingSettings() {
   const orderPaymentTarget = checkoutTarget(order?.checkoutUrl);
 
   return (
-    <Card title="乖乖AI 会员与用量" subtitle="会员开通与积分到账，以实际支付核验及入账结果为准。">
+    <Card title="乖乖AI 会员与用量" subtitle="支付、会员和实际积分分开显示。">
       <div className="space-y-5" data-guai-billing>
-        <section aria-label="本月套餐状态" className="rounded-lg border border-hairline/50 bg-inset p-3">
-          <h3 className="text-[13px] font-medium text-ink">本月套餐状态</h3>
-          <p className="mt-1 text-[12px] text-ink-secondary">积分余额由卡若AI支付服务回读。</p>
-          <p role="status" className="mt-1 text-[12px] text-ink-secondary">{membershipReadback.status === "checking" ? "正在读取会员状态…" : membershipReadback.status === "unavailable" ? "会员状态暂不可用；尚未判断为未开通。" : membershipReadback.value!.active ? "会员状态：已开通" : "会员状态：未开通"}</p>
+        <section aria-label="实际会员和积分状态" className="rounded-lg border border-hairline/50 bg-inset p-3">
+          <h3 className="text-[13px] font-medium text-ink">实际状态</h3>
+          <p className="mt-1 text-[12px] text-ink-secondary">只显示支付服务已回读的数据。</p>
+          <p role="status" data-readback={membershipReadback.status} className="mt-1 text-[12px] text-ink-secondary">{membershipReadback.status === "checking" ? "正在读取会员状态…" : membershipReadback.status === "unavailable" ? "会员状态暂不可用；尚未判断为未开通。" : membershipReadback.value!.active ? "会员状态：已开通" : "会员状态：未开通"}</p>
           {membershipReadback.status === "verified" && membershipReadback.value!.active && <p className="mt-1 text-[12px] text-ink-secondary">{membershipReadback.value!.activeUntil ? `有效期至 ${membershipEndDate(membershipReadback.value!.activeUntil)}` : "会员有效期未设置结束日期"}</p>}
-          <p className="mt-1 text-[12px] text-ink-secondary">本月积分消耗与重置日尚未接入。</p>
+          <p className="mt-1 text-[12px] text-ink-secondary" data-balance-readback={balanceReadback.status}>{balanceReadback.status === "checking" ? "正在读取积分余额…" : balanceReadback.status === "unavailable" ? "积分余额暂不可用；尚未判断为零。" : `可用积分：${formatCredits(balanceReadback.value!.availableCredits)}，冻结积分：${formatCredits(balanceReadback.value!.reservedCredits)}`}</p>
           {order && <p className="mt-2 text-[12px] text-ink" role="status">最近订单 {order.orderId}：{orderStatus(order, orderVerified)}</p>}
           {order && <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" className="ui-button" disabled={busy === "order"} onClick={() => void readOrder(order.orderId, order)}>{busy === "order" ? "查询中…" : "刷新订单状态"}</button>
@@ -127,7 +140,8 @@ export function GuaiBillingSettings() {
 
         <section aria-label="套餐选购" className="space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-[13px] font-medium text-ink">套餐选购</h3>
+            <h3 className="text-[13px] font-medium text-ink">{usingReferencePrices ? "参考套餐" : "可购买套餐"}</h3>
+            <span className="text-[12px] text-ink-secondary">{usingReferencePrices ? "仅供查看" : "支付已连接"}</span>
             <button type="button" className="ui-button" disabled={loading || busy !== null} onClick={() => void reload()}>刷新套餐</button>
           </div>
           {loading && <p role="status" className="text-[12px] text-ink-secondary">正在读取会员套餐…</p>}
@@ -140,13 +154,13 @@ export function GuaiBillingSettings() {
                 {plan.displayPrice && <p className="mt-1 text-[18px] font-semibold text-ink">{plan.displayPrice}</p>}
                 {"monthlyCredits" in plan && plan.monthlyCredits && <p className="mt-1 text-[12px] text-ink-secondary">{plan.monthlyCredits}</p>}
                 {plan.description && <p className="mt-2 text-[12px] leading-relaxed text-ink-secondary">{plan.description}</p>}
-                {!enabled && <p className="mt-2 text-[12px] leading-relaxed text-ink-secondary">{plan.availability === "reference_only" || !catalog?.configured ? "只读参考价；支付服务尚未配置，暂不可购买。" : !canUseProvider ? "卡若AI支付服务未就绪，暂不可购买。" : "支付目录或结账尚未就绪，暂不可购买。"}</p>}
+                {!enabled && <p className="mt-2 text-[12px] leading-relaxed text-ink-secondary">{plan.availability === "reference_only" || !catalog?.configured ? "只读参考价；支付服务尚未配置，暂不可购买。" : !canUseProvider ? "支付服务未就绪，暂不可购买。" : "支付目录或结账尚未就绪，暂不可购买。"}</p>}
                 <button type="button" className="ui-button ui-button-primary mt-3 w-full" disabled={!enabled || busy !== null} onClick={() => void checkout(plan)}>{busy === plan.skuId ? "正在创建订单…" : enabled ? "选择套餐" : "暂不可购买"}</button>
               </article>;
             })}
           </div>
           {catalog?.message && <p className="text-[12px] text-ink-secondary">{catalog.message}</p>}
-          {(usingReferencePrices || catalog?.catalogStatus === "reference_only") && <p className="text-[11px] leading-relaxed text-ink-tertiary">参考价来源：<a href="https://kr-ai.quwanzhi.com/console/membership" target="_blank" rel="noopener noreferrer" className="underline">卡若AI会员页</a>。此处价格仅供参考，不能用于下单。</p>}
+          {(usingReferencePrices || catalog?.catalogStatus === "reference_only") && <p className="text-[11px] leading-relaxed text-ink-tertiary">当前显示的是乖乖AI预设套餐；支付服务完成商户配置和回调验收后，套餐才可购买。</p>}
         </section>
 
 
@@ -170,4 +184,8 @@ function messageOf(error: unknown, fallback: string): string {
 function membershipEndDate(raw: string): string {
   const date = new Date(raw);
   return Number.isNaN(date.getTime()) ? "到期日期暂不可显示" : new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long", day: "numeric" }).format(date);
+}
+
+function formatCredits(value: number): string {
+  return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 }).format(value);
 }

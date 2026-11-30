@@ -30,7 +30,7 @@ describe("卡若AI支付适配", () => {
       return reply({ ok: true, plans: [{ id: "free", name: "免费版", basePrice: 0 }], channelStatus: { alipay: true } });
     });
     const billing = createGuaiBilling({ config: () => ({ provider: "karuo-ai" }), orders: store(), fetch: fetcher });
-    await expect(billing.catalog()).resolves.toMatchObject({ catalogConnected: true, checkoutReady: false, message: "卡若AI支付服务会话未授权；当前仅可读取公开套餐目录" });
+    await expect(billing.catalog()).resolves.toMatchObject({ catalogConnected: true, checkoutReady: false, message: "乖乖AI支付接口未授权；当前仅展示套餐，暂不能购买" });
   });
 
   it("没有显式目录路径也读取套餐，并且不会把银行渠道误判成支付宝可购买", async () => {

@@ -2,6 +2,10 @@
 export const CREDENTIAL_PATCH = {
   guaiBillingWechatApiV3Key: (value) => ({ guaiWechat: { key: value } }),
   guaiBillingApiToken: (value) => ({ guaiBilling: { key: value } }),
+  guaiBillingJeepayMerchantNo: (value) => ({ guaiBilling: { merchantNo: value } }),
+  guaiBillingJeepayAppId: (value) => ({ guaiBilling: { appId: value } }),
+  guaiBillingJeepayAppSecret: (value) => ({ guaiBilling: { appSecret: value } }),
+  guaiBillingJeepayWayCode: (value) => ({ guaiBilling: { wayCode: value } }),
   composioApiKey: (value) => ({ composio: { apiKey: value } }),
   xaiApiKey: (value) => ({ xai: { key: value } }),
   boxToken: (value) => ({ box: { token: value } }),

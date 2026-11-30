@@ -6509,7 +6509,7 @@ bus.subscribe((event: RuntimeEvent) => {
         try {
           const decoded = decodeGeneratedImage(event.data);
           const saved = saveImage(decoded.bytes, decoded.mime);
-          const key = turnAttachmentKey(event.threadId, event.turnId);
+          const key = turnAttachmentKey(event.threadId, liveTurnId);
           const current = turnAttachmentsByTurn.get(key) ?? [];
           current.push({ kind: "image", path: saved.path, mime: saved.mime });
           turnAttachmentsByTurn.set(key, current);
@@ -12565,12 +12565,26 @@ ROUTES.push(createMcpServerRoutes({
   mcpServerResponse, mcpPolicyRefusal, persistMcpServers, savedCustomDomain, appCatalog: chatAppsMcp, forgetPeople: (name) => teamConnections.forgetServer(name), health: mcpServersHost.health, botsPath: () => brokerPath(botBox),
   connectionsChanged: (change) => void routineHolds?.connections(change) }));
 const guaiBillingConfig = () => ({
-  provider: cfg.guaiBilling?.provider ?? "karuo-ai",
-  apiUrl: cfg.guaiBilling?.apiUrl,
+  provider: cfg.guaiBilling?.provider ?? "jeepay",
+  apiUrl: cfg.guaiBilling?.apiUrl ?? "https://api.pay.quwanzhi.com",
   apiToken: cfg.guaiBilling?.key,
   sessionCookie: process.env.GUAI_BILLING_SESSION_COOKIE,
   catalogPath: cfg.guaiBilling?.catalogPath,
   statusPath: cfg.guaiBilling?.statusPath,
+  balancePath: cfg.guaiBilling?.balancePath,
+  merchantNo: cfg.guaiBilling?.merchantNo ?? "M1794764707",
+  appId: cfg.guaiBilling?.appId ?? "6af9efa5e4b0f26ea24f258a",
+  appSecret: cfg.guaiBilling?.appSecret,
+  wayCode: cfg.guaiBilling?.wayCode ?? "WX_NATIVE",
+  currency: cfg.guaiBilling?.currency,
+  notifyUrl: cfg.guaiBilling?.notifyUrl,
+  returnUrl: cfg.guaiBilling?.returnUrl,
+  jeepayPaymentChannelsLiveVerified: cfg.guaiBilling?.jeepayPaymentChannelsLiveVerified,
+  plans: cfg.guaiBilling?.plans ?? [
+    { skuId: "guai-ai-standard-monthly", name: "普通版", description: "每月 2,000 积分", displayPrice: "¥19.8 / 月", currency: "CNY", amountMinor: 1980, includedCredits: 2000, kind: "subscription" },
+    { skuId: "guai-ai-pro-monthly", name: "专业版", description: "每月 8,000 积分", displayPrice: "¥198 / 月", currency: "CNY", amountMinor: 19800, includedCredits: 8000, kind: "subscription" },
+    { skuId: "guai-ai-super-monthly", name: "超级版", description: "每月 50,000 积分", displayPrice: "¥1980 / 月", currency: "CNY", amountMinor: 198000, includedCredits: 50000, kind: "subscription" },
+  ],
   returnTargetId: cfg.guaiBilling?.returnTargetId,
   localModuleConnected: false,
 });
