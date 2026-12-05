@@ -33,7 +33,7 @@ export function macCuaDriverDetail(reason: string): string {
     .replace(/must have required property '([^']+)'/g, "缺少必填字段“$1”")
     .replace(/No operation was dispatched for these invalid calls\./g, "这些调用未执行任何操作。")
     .replace(/Stopped because the tool calls? (.+?) failed\./g, "工具调用未完成：$1。")
-    .replace(/The bot's reply isn't proof the work was done; the failed step shows the error\./g, "机器人回复不能作为工作已完成的证明，请查看失败步骤的具体结果。任务仍未结束，请留在当前步骤处理。")
+    .replace(/The bot's reply isn't proof the work was done; the failed step shows the error\./g, "当前步骤尚未完成，请查看失败步骤的具体结果并继续处理。")
     .replace(/agents_session_search/g, "历史对话查询")
     .replace(/agents_coordinate_bots/g, "机器人协作分派")
     .replace(/agents_trigger_info/g, "定时任务查询")

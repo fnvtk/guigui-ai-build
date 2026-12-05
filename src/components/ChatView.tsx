@@ -195,21 +195,22 @@ export function ErrorRow({
   const currentPermissions = missingMacCuaPermissions(capabilities.localComputer.message);
   const macCuaReason = ready && capabilities.host.platform === "darwin" &&
     capabilities.localComputer.available === false && capabilities.localComputer.reasonCode !== "remote-server" &&
-    message.startsWith(THIS_COMPUTER_NOT_READY) &&
+    (message.startsWith(THIS_COMPUTER_NOT_READY) || /^OpenMausBot can't use this computer yet\s*[—-]/i.test(message)) &&
     failedPermissions.length > 0 && failedPermissions.join(",") === currentPermissions.join(",")
     ? macCuaPermissionMessage(currentPermissions)
     : null;
   const originalHeadline = macCuaReason ?? plainHeadline ?? message;
-  const headline = macCuaDriverDetail(originalHeadline);
+  const headline = macCuaDriverDetail(localizeUserFacingError(originalHeadline));
+  const unfinishedWork = /当前步骤尚未完成|任务仍未结束|任务未完成/.test(headline);
   const usageUrl = action ? null : message.includes("subscription_sharing_usage_limit_exceeded") ? CHATGPT_USAGE_URL : codexUsageLimitReached(message) ? CODEX_USAGE_URL : null;
   return (
     <div className="flex justify-start">
-      <div className="w-fit max-w-[min(var(--chat-bubble-max),var(--chat-bubble-pct))] rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[14px] text-danger">
+      <div className={`w-fit max-w-[min(var(--chat-bubble-max),var(--chat-bubble-pct))] rounded-xl border px-3.5 py-2.5 text-[14px] ${unfinishedWork ? "border-warning/30 bg-warning/10 text-ink" : "border-danger/30 bg-danger/10 text-danger"}`}>
         <div className="flex items-start gap-2">
-          <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+          <AlertTriangle size={15} className={`mt-0.5 shrink-0 ${unfinishedWork ? "text-warning" : ""}`} />
           <span className="min-w-0 break-words">{headline}</span>
         </div>
-        {originalHeadline !== message && <details className="mt-2 text-[12px] text-ink-secondary"><summary className="cursor-pointer">{macCuaReason ? t("computer.mac.permission.driverDetail") : t("chat.error.details")}</summary><p className="mt-1 break-words">{macCuaDriverDetail(message)}</p></details>}
+        {originalHeadline !== message && <details className="mt-2 text-[12px] text-ink-secondary"><summary className="cursor-pointer">{macCuaReason ? t("computer.mac.permission.driverDetail") : t("chat.error.details")}</summary><p className="mt-1 break-words">{macCuaDriverDetail(localizeUserFacingError(message))}</p></details>}
         {macCuaReason &&
           <MacCuaRecoveryActions reason={message} />}
         {usageUrl ? (
@@ -362,7 +363,8 @@ const Bubble = memo(function Bubble({
   const speech = useSpeech();
   const speaking = speech.messageId === message.id && speech.status !== "idle";
   const rawText = peer ? peer.body : (message.text ?? "");
-  const text = localizeRetryNotice(user ? rawText : stripLeakedSystemHarnessMessages(rawText));
+  const localizedText = localizeRetryNotice(user ? rawText : stripLeakedSystemHarnessMessages(rawText));
+  const text = message.automation?.failed ? localizeUserFacingError(localizedText) : localizedText;
   const botMenu = useBotMessageMenu({
     text,
     botId,
