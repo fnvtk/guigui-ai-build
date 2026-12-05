@@ -319,8 +319,8 @@ jobs:
       - name: Stable-named copies for the README's /latest/download links
         run: |
           v=$(node -p "require('./package.json').version")
-          cp "release/OpenMausBot-$v-arm64.dmg" release/OpenMausBot.dmg
-          cp "release/OpenMausBot-$v-x64.dmg" release/OpenMausBot-intel.dmg
+          cp "release/Ai-$v-arm64.dmg" release/Ai.dmg
+          cp "release/Ai-$v-x64.dmg" release/Ai-intel.dmg
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -397,7 +397,7 @@ jobs:
         shell: bash
         run: |
           v=$(node -p "require('./package.json').version")
-          cp "release/OpenMausBot-$v-setup.exe" release/OpenMausBot-setup.exe
+          cp "release/Ai-$v-setup.exe" release/Ai-setup.exe
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: windows-release
@@ -522,19 +522,19 @@ jobs:
           required=(
             latest-linux.yml latest-mac.yml latest.yml
             "OpenMausBot-$VERSION-amd64.deb"
-            "OpenMausBot-$VERSION-arm64.dmg"
-            "OpenMausBot-$VERSION-arm64.dmg.blockmap"
-            "OpenMausBot-$VERSION-arm64.zip"
-            "OpenMausBot-$VERSION-arm64.zip.blockmap"
-            "OpenMausBot-$VERSION-setup.exe"
-            "OpenMausBot-$VERSION-setup.exe.blockmap"
-            "OpenMausBot-$VERSION-x64.dmg"
-            "OpenMausBot-$VERSION-x64.dmg.blockmap"
-            "OpenMausBot-$VERSION-x64.zip"
-            "OpenMausBot-$VERSION-x64.zip.blockmap"
+            "Ai-$VERSION-arm64.dmg"
+            "Ai-$VERSION-arm64.dmg.blockmap"
+            "Ai-$VERSION-arm64.zip"
+            "Ai-$VERSION-arm64.zip.blockmap"
+            "Ai-$VERSION-setup.exe"
+            "Ai-$VERSION-setup.exe.blockmap"
+            "Ai-$VERSION-x64.dmg"
+            "Ai-$VERSION-x64.dmg.blockmap"
+            "Ai-$VERSION-x64.zip"
+            "Ai-$VERSION-x64.zip.blockmap"
             "OpenMausBot-$VERSION-x86_64.AppImage"
-            OpenMausBot-amd64.deb OpenMausBot-intel.dmg OpenMausBot-setup.exe
-            OpenMausBot.AppImage OpenMausBot.dmg SHA256SUMS-ubuntu-x64.txt
+            OpenMausBot-amd64.deb Ai-intel.dmg Ai-setup.exe
+            OpenMausBot.AppImage Ai.dmg SHA256SUMS-ubuntu-x64.txt
           )
           for file in "${required[@]}"; do
             test -s "assets/$file" || { echo "::error::missing or empty release asset: $file"; exit 1; }
@@ -550,12 +550,12 @@ jobs:
           const sha512 = (f) => createHash("sha512").update(readFileSync(f)).digest("base64");
           const expected = new Map([
             ["latest-mac.yml", [
-              "OpenMausBot-${{ needs.prepare.outputs.version }}-x64.zip",
-              "OpenMausBot-${{ needs.prepare.outputs.version }}-arm64.zip",
-              "OpenMausBot-${{ needs.prepare.outputs.version }}-x64.dmg",
-              "OpenMausBot-${{ needs.prepare.outputs.version }}-arm64.dmg",
+              "Ai-${{ needs.prepare.outputs.version }}-x64.zip",
+              "Ai-${{ needs.prepare.outputs.version }}-arm64.zip",
+              "Ai-${{ needs.prepare.outputs.version }}-x64.dmg",
+              "Ai-${{ needs.prepare.outputs.version }}-arm64.dmg",
             ]],
-            ["latest.yml", ["OpenMausBot-${{ needs.prepare.outputs.version }}-setup.exe"]],
+            ["latest.yml", ["Ai-${{ needs.prepare.outputs.version }}-setup.exe"]],
             ["latest-linux.yml", [
               "OpenMausBot-${{ needs.prepare.outputs.version }}-x86_64.AppImage",
               "OpenMausBot-${{ needs.prepare.outputs.version }}-amd64.deb",
