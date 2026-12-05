@@ -408,6 +408,8 @@ describe("thread control placement", () => {
     }));
     expect(markup).toContain("bg-warning/10");
     expect(markup).not.toContain("bg-danger/10");
+    expect(markup).toContain("当前步骤尚未完成");
+    expect(markup).not.toContain('class="ui-button ui-button-md');
   });
   it("directs ChatGPT plan limits to usage settings rather than repeatedly retrying", () => {
     const markup = renderToStaticMarkup(createElement(ErrorRow, { message: "ChatGPT plan usage limit reached (subscription_sharing_usage_limit_exceeded)", onRetry: () => {} }));

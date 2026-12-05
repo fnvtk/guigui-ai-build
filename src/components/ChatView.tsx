@@ -202,6 +202,7 @@ export function ErrorRow({
   const originalHeadline = macCuaReason ?? plainHeadline ?? message;
   const headline = macCuaDriverDetail(localizeUserFacingError(originalHeadline));
   const unfinishedWork = /当前步骤尚未完成|任务仍未结束|任务未完成/.test(headline);
+  const evidenceRequired = /the bot's reply isn't proof the work was done/i.test(message);
   const usageUrl = action ? null : message.includes("subscription_sharing_usage_limit_exceeded") ? CHATGPT_USAGE_URL : codexUsageLimitReached(message) ? CODEX_USAGE_URL : null;
   return (
     <div className="flex justify-start">
@@ -225,7 +226,7 @@ export function ErrorRow({
         ) : setupInstance &&
         !(setupInstance.snapshot.state === "available" && setupInstance.snapshot.authenticated !== false) ? (
           <EngineSetup instance={setupInstance} className="mt-2 text-ink-secondary" />
-        ) : action !== undefined ? (
+        ) : action !== undefined && !evidenceRequired ? (
           action && (
             <button
               type="button"
@@ -235,7 +236,7 @@ export function ErrorRow({
               {action.label}
             </button>
           )
-        ) : (
+        ) : !evidenceRequired && (
           onRetry && (
             <button
               onClick={onRetry}
