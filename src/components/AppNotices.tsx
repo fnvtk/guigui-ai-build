@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, useStore } from "@/state/store";
+import { useStore } from "@/state/store";
 import { track } from "@/lib/analytics";
 import { brandStatus } from "@/lib/brand";
 import { jobRoutine, useCloudIntent } from "@/lib/cloud-intent";
@@ -20,7 +20,7 @@ import { reportSimpleModePrompt, SimpleModePrompt } from "./SimpleModePrompt";
 import { TwoPlacesCard } from "./TwoPlacesCard";
 
 export function AppNotices({ quiet = false, viewer = null }: { quiet?: boolean; viewer?: WelcomeViewer | null; now?: () => number }) {
-  const { state, dispatch } = useStore();
+  const { state } = useStore();
   const local = localDesktopPage();
   const [closed, setClosed] = useState(false);
   const [simpleShown, setSimpleShown] = useState(false);
