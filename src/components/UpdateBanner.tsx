@@ -1,4 +1,3 @@
-import { t as translateUi } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { Loader2, PackageOpen, RefreshCw, Sparkles, X } from "lucide-react";
 import { useUpdaterState } from "@/lib/updater";
@@ -11,11 +10,11 @@ const primaryAction =
 
 // electron-updater surfaces failures as a whole HTTP dump (status line, every header, stack trace).
 function friendlyError(message?: string): string {
-  if (!message) return "Something went wrong.";
+  if (!message) return "出现未知错误。";
   if (/cannot find .*\.yml|404/i.test(message))
-    return "No update has been published for this platform yet.";
+    return "此平台暂时没有可用更新。";
   if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|net::/i.test(message))
-    return "Couldn't check for updates. Check your internet connection.";
+    return "无法检查更新，请检查网络连接。";
   return message.split("\n")[0].slice(0, 140);
 }
 
@@ -65,34 +64,34 @@ export function UpdateBanner({ sidebarIndicator = false }: UpdateBannerProps) {
 
   const title =
     s.status === "downloaded"
-      ? `${productName()} ${s.version} is ready`
+      ? `${productName()} ${s.version} 已就绪`
       : installing
         ? handoff
-          ? "Opening a terminal…"
-          : "Restarting to update…"
+          ? "正在打开终端…"
+          : "正在重启并更新…"
         : s.status === "handed-off"
-          ? "Finish in a terminal"
-          : "Update failed";
+          ? "在终端中完成更新"
+          : "更新失败";
   const subtitle =
     s.status === "downloaded"
       ? handoff
-        ? "Copy the install command and open a terminal."
+        ? "复制安装命令并打开终端。"
         : s.installsByItself
           ? t("update.card.idleNote", { app: productName() })
-          : "Restart to finish updating."
+          : "重启以完成更新。"
       : installing
         ? handoff
-          ? "Copying the command…"
+          ? "正在复制命令…"
           : s.message || `${productName()} will reopen in a moment.`
         : s.status === "handed-off"
           ? // when the automatic install could not run, say why before the steps
             `${s.message ? `${s.message} ` : ""}${
               s.terminalOpened
-                ? "Command copied — paste it in the terminal that opened."
-                : "Command copied — paste it in a terminal to finish."
+                ? "命令已复制，请粘贴到已打开的终端中。"
+                : "命令已复制，请粘贴到终端中完成更新。"
             }`
           : s.retryable === false
-            ? `${friendlyError(s.message?.split(" Quit and reopen ")[0])} Quit and reopen ${productName()} before trying the update again.`
+            ? `${friendlyError(s.message?.split(" Quit and reopen ")[0])} 请退出并重新打开${productName()}，然后再试。`
             : friendlyError(s.message);
 
   return (
@@ -111,7 +110,7 @@ export function UpdateBanner({ sidebarIndicator = false }: UpdateBannerProps) {
           <button
             onClick={() => setDismissed(key)}
             className="shrink-0 rounded-md p-1 text-ink-secondary hover:bg-control hover:text-ink"
-            title={translateUi("ui.literal.70afe9eff3f2")}
+            title="关闭"
           >
             <X size={14} />
           </button>
@@ -130,7 +129,7 @@ export function UpdateBanner({ sidebarIndicator = false }: UpdateBannerProps) {
             disabled
             className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-control py-1.5 text-[13px] font-medium text-ink-secondary"
           >
-            <Loader2 size={13} className="animate-spin" /> {handoff ? "Opening…" : "Restarting…"}
+            <Loader2 size={13} className="animate-spin" /> {handoff ? "正在打开…" : "正在重启…"}
           </button>
         </div>
       )}
@@ -148,15 +147,15 @@ export function UpdateBanner({ sidebarIndicator = false }: UpdateBannerProps) {
             >
               {pending === "install" ? (
                 <>
-                  <Loader2 size={13} className="animate-spin" /> {handoff ? "Opening…" : "Restarting…"}
+                  <Loader2 size={13} className="animate-spin" /> {handoff ? "正在打开…" : "正在重启…"}
                 </>
               ) : handoff ? (
                 <>
-                  <PackageOpen size={13} /> {translateUi("ui.literal.fd6c3ebf7bef")}
+                  <PackageOpen size={13} /> 安装
                 </>
               ) : (
                 <>
-                  <RefreshCw size={13} /> {translateUi("ui.literal.13ada5b1d07c")}
+                  <RefreshCw size={13} /> 重启更新
                 </>
               )}
             </button>
@@ -166,7 +165,7 @@ export function UpdateBanner({ sidebarIndicator = false }: UpdateBannerProps) {
             disabled={pending !== null}
             className="rounded-lg px-3 py-1.5 text-[13px] text-ink-secondary hover:bg-control hover:text-ink disabled:opacity-50 disabled:hover:bg-transparent"
           >
-            {s.status === "handed-off" || s.retryable === false ? "Dismiss" : "Later"}
+            {s.status === "handed-off" || s.retryable === false ? "关闭" : "稍后"}
           </button>
         </div>
       )}

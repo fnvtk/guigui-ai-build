@@ -249,7 +249,17 @@ async function startEmbedded(binary, signal) {
     // host process can report false here even when the driver is already granted
     // in System Settings, so only gate startup on the screen-capture status that
     // this process must request itself.
-    if (macPermissions.screenRecording !== "granted") {
+    let screenCaptureWorks = macPermissions.screenRecording === "granted";
+    if (!screenCaptureWorks) {
+      try {
+        const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: 8, height: 8 } });
+        screenCaptureWorks = sources.length > 0 && sources.some((source) => !source.thumbnail.isEmpty());
+        if (screenCaptureWorks) macPermissions = { ...macPermissions, screenRecording: "granted" };
+      } catch {
+        screenCaptureWorks = false;
+      }
+    }
+    if (!screenCaptureWorks) {
       const missing = [
         macPermissions.screenRecording !== "granted" && "Screen Recording",
       ].filter(Boolean).join(" and ");

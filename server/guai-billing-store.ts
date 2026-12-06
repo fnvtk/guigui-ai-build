@@ -3,6 +3,7 @@ import { chmodSync, closeSync, mkdirSync, openSync } from "node:fs";
 import { dirname } from "node:path";
 
 import type { GuaiBillingOrderRecord, GuaiBillingOrderStore } from "./guai-billing.ts";
+import type { GuaiBillingMembership, GuaiBillingPlan } from "../shared/guai-billing.ts";
 
 function toRecord(value: Record<string, unknown> | undefined): GuaiBillingOrderRecord | null {
   if (!value) return null;
@@ -102,6 +103,20 @@ export class GuaiBillingSqliteStore implements GuaiBillingOrderStore {
   async credits(customerId: string): Promise<number> {
     const row = this.db.prepare("SELECT COALESCE(SUM(credits), 0) AS credits FROM guai_billing_grants WHERE customer_id = ?").get(customerId) as { credits?: number } | undefined;
     return Number(row?.credits ?? 0);
+  }
+
+  async membership(customerId: string, plans: GuaiBillingPlan[]): Promise<GuaiBillingMembership> {
+    const rows = this.db.prepare("SELECT order_id, sku_id, status, updated_at FROM guai_billing_orders WHERE customer_id = ? AND status = 'paid' ORDER BY updated_at DESC").all(customerId) as Array<Record<string, unknown>>;
+    const memberships = rows.flatMap((row) => {
+      const plan = plans.find((item) => item.skuId === row.sku_id && item.kind === "subscription");
+      if (!plan) return [];
+      const startsAt = new Date(Number(row.updated_at)).toISOString();
+      const endsAt = new Date(Number(row.updated_at) + 31 * 24 * 60 * 60 * 1000).toISOString();
+      return [{ skuId: String(row.sku_id), startsAt, endsAt }];
+    });
+    const now = Date.now();
+    const active = memberships.filter((item) => Date.parse(item.startsAt) <= now && now < Date.parse(item.endsAt));
+    return { active: active.length > 0, activeUntil: active.reduce<string | null>((latest, item) => latest === null || item.endsAt > latest ? item.endsAt : latest, null), memberships };
   }
 
   close(): void { this.db.close(); }

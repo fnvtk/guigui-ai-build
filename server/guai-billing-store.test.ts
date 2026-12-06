@@ -48,4 +48,13 @@ describe("GuaiBillingSqliteStore", () => {
     stores.push(reopened);
     expect(await reopened.getByIdempotencyKey("customer-1", order.idempotencyKey)).toMatchObject(order);
   });
+
+  it("keeps verified credits idempotent and exposes paid membership", async () => {
+    const { store } = fixture();
+    await store.createIfAbsent({ ...order, orderId: "gateway-1", status: "paid", skuId: "pro" });
+    await store.grantCredits({ ...order, orderId: "gateway-1", status: "paid", skuId: "pro" }, 8000);
+    await store.grantCredits({ ...order, orderId: "gateway-1", status: "paid", skuId: "pro" }, 8000);
+    expect(await store.credits("customer-1")).toBe(8000);
+    expect(await store.membership("customer-1", [{ skuId: "pro", name: "专业版", kind: "subscription" }])).toMatchObject({ active: true, memberships: [{ skuId: "pro" }] });
+  });
 });

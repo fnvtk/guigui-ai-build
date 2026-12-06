@@ -10,8 +10,8 @@ export function buildErrorPage({ allPortsOccupied, logDir }) {
   const serverLogPath = path.join(logDir, "server.log");
   const serverLogHref = pathToFileURL(serverLogPath).href;
   const reason = allPortsOccupied
-    ? "Every 乖乖Ai port answered health checks from another process — likely a second copy of the app, or another program on ports 8799–28799. Quit that program, then quit and reopen 乖乖Ai."
-    : "The background server didn't come up in time — this is usually slow startup, not a port conflict. Quit and reopen 乖乖Ai.";
+    ? "每个乖乖AI端口都被其他进程占用，可能是应用重复启动或端口 8799–28799 被其他程序使用。请退出占用程序后，再退出并重新打开乖乖AI。"
+    : "后台服务未能及时启动，通常是启动较慢而不是端口冲突。请退出并重新打开乖乖AI。";
   return (
     "data:text/html;charset=utf-8," +
     encodeURIComponent(

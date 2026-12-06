@@ -122,29 +122,6 @@ export const BUILTIN_TEAM_LIBRARY: TeamCatalog = {
         ]
       }
     },
-    {
-      "slug": "inbox-follow-up",
-      "name": "Inbox Follow-up",
-      "summary": "Find genuine sales conversations that went quiet and prepare grounded follow-up drafts.",
-      "category": "Sales",
-      "outcome": "Recover conversations where your team owes the next step without sending automatically.",
-      "setupMinutes": 5,
-      "featured": true,
-      "package": "packages/inbox-follow-up.md",
-      "manifest": "teams/inbox-follow-up/team.mausteam.json",
-      "readme": "teams/inbox-follow-up/README.md",
-      "members": 2,
-      "skills": [
-        "teams/inbox-follow-up/skills/follow-up-triage/SKILL.md",
-        "teams/inbox-follow-up/skills/specific-follow-up/SKILL.md"
-      ],
-      "requires": {
-        "apps": [
-          "Gmail",
-          "HubSpot"
-        ]
-      }
-    }
   ]
 };
 export const BUILTIN_TEAM_PACKAGES: Record<string, string> = {

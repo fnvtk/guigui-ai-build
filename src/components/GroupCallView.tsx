@@ -77,7 +77,7 @@ function GroupCall({ group, members }: { group: Group; members: Bot[] }) {
   const [note, setNote] = useState<string | null>(null);
   const [speakingMemberId, setSpeakingMemberId] = useState<string | null>(null);
   const pushToTalk = usePushToTalk(group.id, phase === "listening", () => {
-    setNote("Push to talk couldn't start. Check Microphone and Speech Recognition access.");
+    setNote("按住说话无法启动，请检查麦克风和语音识别权限。");
   });
 
   const messages = group.messages;
@@ -133,7 +133,7 @@ function GroupCall({ group, members }: { group: Group; members: Bot[] }) {
     setNote(null);
     void window.ogb?.speechStart({ endpointMs: CALL_ENDPOINT_MS }).catch(() => {
       if (alive.current && currentCall() === group.id) {
-        setNote("The microphone couldn't start. Check Microphone and Speech Recognition access.");
+        setNote("麦克风无法启动，请检查麦克风和语音识别权限。");
       }
     });
   }, [group.id, move]);
@@ -219,7 +219,7 @@ function GroupCall({ group, members }: { group: Group; members: Bot[] }) {
     const offTranscript = bridge.onSpeechTranscript((line) => {
       if (!alive.current || currentCall() !== group.id || phaseRef.current !== "listening") return;
       if (line.error) {
-        setNote("Dictation stopped unexpectedly. Check Microphone and Speech Recognition access.");
+        setNote("听写意外停止，请检查麦克风和语音识别权限。");
         return;
       }
       if (typeof line.text !== "string") return;
@@ -271,7 +271,7 @@ function GroupCall({ group, members }: { group: Group; members: Bot[] }) {
               const detail = error.trim().slice(0, 240);
               const decision = openApproval.routine ? "routine decision" : "approval";
               enqueueSpeech(
-                `I couldn't save that ${decision}${detail ? `: ${detail}` : "."} Please try again.`,
+                `无法保存${decision === "routine decision" ? "例行任务决定" : "审批"}${detail ? `：${detail}` : "。"}请重试。`,
                 openApproval.member,
                 true,
               );
@@ -314,18 +314,18 @@ function GroupCall({ group, members }: { group: Group; members: Bot[] }) {
     const offEnd = bridge.onSpeechEnd(({ code, reason }) => {
       if (!alive.current || currentCall() !== group.id) return;
       if (code === 2) {
-        setNote("Calls need macOS dictation, which isn't available here yet.");
+        setNote("通话需要 macOS 听写功能，目前此设备还不可用。");
         return;
       }
       if (code === 1) {
         setNote(
           reason === "helper-build-failed"
-            ? "The dictation helper couldn't be built. Install Apple's Command Line Tools and try again."
+            ? "听写辅助程序构建失败，请安装 Apple 命令行工具后重试。"
             : reason === "dictation-disabled"
-              ? "Turn on Dictation in System Settings → Keyboard, then try again."
+              ? "请在系统设置 → 键盘中开启听写，然后重试。"
               : reason === "speech-not-authorized"
-                ? "Allow Speech Recognition in System Settings → Privacy & Security, then try again."
-                : "Dictation couldn't start. Try again.",
+                ? "请在系统设置 → 隐私与安全性中允许语音识别，然后重试。"
+                : "听写无法启动，请重试。",
         );
         return;
       }

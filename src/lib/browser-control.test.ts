@@ -502,15 +502,15 @@ describe("the v2 stream as a control transport", () => {
     const dropped = stream(control("unclaimed"));
     const lost = dropped.transport.take();
     dropped.set(null);
-    await expect(lost).rejects.toThrow("disconnected");
-    await expect(stream(control("unclaimed"), false).transport.take()).rejects.toThrow("not connected");
+    await expect(lost).rejects.toThrow("浏览器视图已断开连接");
+    await expect(stream(control("unclaimed"), false).transport.take()).rejects.toThrow("浏览器视图未连接");
   });
 
   it("gives up on a take the server never grants", async () => {
     vi.useFakeTimers();
     const h = stream(control("agent"));
     const taking = h.transport.take();
-    const failed = expect(taking).rejects.toThrow("Could not take control");
+    const failed = expect(taking).rejects.toThrow("暂时无法接管浏览器");
     vi.advanceTimersByTime(20_000);
     await failed;
   });

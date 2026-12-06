@@ -1935,7 +1935,7 @@ describe("ACP turns (fake CLI)", () => {
     const done = await recorder.until((e) => e.type === "turn.completed");
     expect(done).toMatchObject({ ok: false, stopReason: "auth_required" });
     const err = recorder.events.find((e) => e.type === "runtime.error")!;
-    expect(err.message).toMatch(/not signed in/);
+    expect(err.message).toMatch(/尚未登录.*Grok/);
   });
 
   it("grok local inject does not require grok.com login", async () => {

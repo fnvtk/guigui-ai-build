@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { readComputerPanelView, resolveComputerPanelView, writeComputerPanelView } from "./computer-panel-view";
+import { computerPanelTabs, readComputerPanelView, resolveComputerPanelView, writeComputerPanelView } from "./computer-panel-view";
 
 describe("computer panel view persistence", () => {
   it("restores the browser for the same bot after the expanded workspace closes", () => {
@@ -49,7 +49,16 @@ describe("computer panel view availability", () => {
   it("drops the tabs the current mode does not render", () => {
     expect(resolveComputerPanelView("routines", { advanced: false, androidConnected: false })).toBe("computer");
     expect(resolveComputerPanelView("android", { advanced: false, androidConnected: true })).toBe("computer");
-    expect(resolveComputerPanelView("files", { advanced: true, androidConnected: true })).toBe("computer");
+    expect(resolveComputerPanelView("files", { advanced: true, androidConnected: true })).toBe("files");
+  });
+
+  it("keeps every remote control surface available in advanced mode", () => {
+    expect(computerPanelTabs({ advanced: true, androidConnected: false })).toEqual([
+      "computer", "routines", "browser", "data", "files",
+    ]);
+    expect(computerPanelTabs({ advanced: true, androidConnected: true })).toEqual([
+      "computer", "routines", "android", "browser", "data", "files",
+    ]);
   });
 
   it("keeps a view whose trigger is on the row", () => {

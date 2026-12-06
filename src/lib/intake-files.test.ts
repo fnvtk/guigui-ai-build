@@ -165,7 +165,7 @@ describe("intakeFiles", () => {
     });
     expect(out.attachments).toEqual([]);
     expect(out.notice).toBe(
-      "Unable to attach run.exe. Choose a supported image, document, or audio file. Archives can't be attached: unzip 아카이브.zip and attach the files inside.",
+      "无法附加 run.exe。请选择支持的图片、文档或音频文件。 无法附加压缩包：请先解压 아카이브.zip，再附加其中的文件。",
     );
   });
 

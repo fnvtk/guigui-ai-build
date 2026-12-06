@@ -37,7 +37,7 @@ export function ConnectedWorkspacesSettings() {
   useEffect(() => {
     const current = ++generation.current;
     void bridge?.state().then((state) => { if (generation.current === current) setSaved(state); })
-      .catch(() => { if (generation.current === current) setError("Could not load saved servers. Please reopen this page."); });
+      .catch(() => { if (generation.current === current) setError("无法加载已保存的服务器，请重新打开此页面。"); });
     return () => { generation.current++; };
   }, [bridge]);
   useEffect(() => {

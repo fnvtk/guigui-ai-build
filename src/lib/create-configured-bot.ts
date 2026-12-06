@@ -11,7 +11,7 @@ export async function preparedBotTemplate(draft: BotCreationDraft) {
     if (!draft.avatarFile) throw new Error("Choose the avatar image again");
     const uploaded = await imageAttachmentFromFile(draft.avatarFile);
     const avatarUrl = uploaded && botAvatarUrlFromStoredPath(uploaded.path);
-    if (!avatarUrl) throw new Error("Could not store the avatar image");
+    if (!avatarUrl) throw new Error("无法保存头像图片。");
     template.profile.avatarUrl = avatarUrl;
   }
   return template;
@@ -97,7 +97,7 @@ export async function createConfiguredBot(
   }
   for (const routine of routines.filter(routine => routine.enabled)) {
     try { await request(`/api/routines/${routine.id}`, { method: "PATCH", body: JSON.stringify({ enabled: true }) }); }
-    catch (error) { warnings.push(`Could not activate a routine: ${error instanceof Error ? error.message : String(error)}`); }
+    catch (error) { warnings.push(`无法启用例行任务：${error instanceof Error ? error.message : String(error)}`); }
   }
   return { bot, warnings };
 }

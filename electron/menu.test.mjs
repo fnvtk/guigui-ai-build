@@ -48,7 +48,7 @@ describe("buildApplicationMenu", () => {
     const onToggle = vi.fn();
     const template = build(platform, { openAtLogin: { checked: false, onToggle } });
     const item = template[0].submenu.find((entry) => entry.id === "open-at-login");
-    expect(template[0].label).toBe(platform === "darwin" ? "乖乖Ai" : "文件");
+    expect(template[0].label).toBe(platform === "darwin" ? "乖乖AI" : "文件");
     expect(item).toMatchObject({ label: "登录时打开", type: "checkbox", checked: false });
     item.click();
     expect(onToggle).toHaveBeenCalledWith(true);

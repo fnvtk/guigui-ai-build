@@ -4,7 +4,7 @@ type PanelTabsContext = { advanced: boolean; androidConnected: boolean };
 
 export function computerPanelTabs({ advanced, androidConnected }: PanelTabsContext): ComputerPanelView[] {
   return advanced
-    ? ["computer", "routines", ...(androidConnected ? (["android"] as const) : []), "browser", "data"]
+    ? ["computer", "routines", ...(androidConnected ? (["android"] as const) : []), "browser", "data", "files"]
     : ["computer", "browser", "data", "files"];
 }
 

@@ -44,6 +44,9 @@ export interface GuaiBillingOrderStore {
   getByIdempotencyKey(customerId: string, key: string): Promise<GuaiBillingOrderRecord | null>;
   createIfAbsent(record: GuaiBillingOrderRecord): Promise<"created" | "exists">;
   update(record: GuaiBillingOrderRecord): Promise<void>;
+  grantCredits?(order: GuaiBillingOrderRecord, credits: number): Promise<void>;
+  credits?(customerId: string): Promise<number>;
+  membership?(customerId: string, plans: GuaiBillingPlan[]): Promise<GuaiBillingMembership>;
 }
 
 export interface GuaiBillingDeps {
@@ -429,6 +432,7 @@ export function createGuaiBilling(deps: GuaiBillingDeps) {
     async membership(customerId: string | null): Promise<GuaiBillingMembership> {
       if (!customerId) throw new GuaiBillingError(401, "当前账号缺少可信客户身份");
       const config = deps.config();
+      if (config.provider === "jeepay" && deps.orders.membership) return deps.orders.membership(customerId, config.plans ?? []);
       const state = readiness(config);
       if (config.provider !== "karuo-ai" || !state.base) throw new GuaiBillingError(503, "卡若AI支付服务未配置");
       const body = await request(endpoint(state.base, "/api/billing/subscription"), guaiBillingApiToken(config) ?? "", {}, config);
@@ -439,6 +443,7 @@ export function createGuaiBilling(deps: GuaiBillingDeps) {
     async balance(customerId: string | null): Promise<GuaiBillingBalance> {
       if (!customerId) throw new GuaiBillingError(401, "当前账号缺少可信客户身份");
       const config = deps.config();
+      if (config.provider === "jeepay" && deps.orders.credits) return { availableCredits: await deps.orders.credits(customerId), reservedCredits: 0 };
       const state = readiness(config);
       const token = guaiBillingApiToken(config);
       if (!state.base || !token) throw new GuaiBillingError(503, "本地收费模块未连接");
