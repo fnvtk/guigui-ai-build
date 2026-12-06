@@ -20,7 +20,7 @@ export const BOAT_OFFER_NOTICE = "boat-credit-2026-11";
  * Every notice, in the order a launch asks them: one launch shows one notice, the first one due, and only the product-updates
  * question may follow it there. The rest wait for later launches, in this order.
  */
-export const NOTICES = [
+export const NOTICES: readonly string[] = [
   SIMPLE_MODE_NOTICE,
   WHATS_NEW_NOTICE,
   UPDATES_CONSENT_NOTICE,
