@@ -30,7 +30,7 @@ export const NOTICES = [
   CLOUD_NOTICE,
 ] as const;
 
-export type NoticeId = (typeof NOTICES)[number] | typeof STAR_NOTICE | typeof BOAT_OFFER_NOTICE;
+export type NoticeId = string;
 
 export type NoticeFacts = Record<string, boolean | null>;
 
