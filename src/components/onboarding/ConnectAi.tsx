@@ -78,6 +78,9 @@ export function ConnectAi({ hosted = false, tested }: { hosted?: boolean; tested
   const recommended = simpleApi && !engineReady(simpleApi) && (simpleApi.install || simpleApi.access === "api") ? simpleApi : undefined;
   const backup = simpleApi && engineReady(simpleApi) && freeFallback(simpleApi) ? simpleApi : undefined;
   const others: InstanceInfo[] = [];
+  // The welcome dialog has one connection path. Organisation sign-in remains
+  // available from Settings, while SimpleAPI is configured here when present.
+  const showOrganisation = !simpleApi;
 
   return (
     <div className="flex w-full flex-col">
@@ -125,9 +128,9 @@ export function ConnectAi({ hosted = false, tested }: { hosted?: boolean; tested
       )}
       {failed && <p role="alert" className="mt-2 text-[13px] text-danger">{t("onboarding.engines.error")}</p>}
 
-      {(organisation || others.length > 0) && (
+      {((showOrganisation && organisation) || others.length > 0) && (
         <div className="mt-3 w-full divide-y divide-hairline/40 overflow-hidden rounded-2xl bg-card text-left">
-          {organisation && (
+          {showOrganisation && organisation && (
             <OrganisationRow
               bridge={organisation}
               onOpenSettings={() => dispatch({ type: "toggleAppSettings", open: true, section: "organization" })}
