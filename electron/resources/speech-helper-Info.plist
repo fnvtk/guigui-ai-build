@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>CFBundleDisplayName</key>
+    <string>乖乖AI</string>
+    <key>CFBundleExecutable</key>
+    <string>speech-helper</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.openmausbot.app.speech-helper</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>乖乖AI 语音服务</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>LSBackgroundOnly</key>
+    <true/>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>乖乖AI 在你听写消息或与机器人通话时使用麦克风。</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>乖乖AI 在听写和通话时将你的语音转换为文字。</string>
+  </dict>
+</plist>
