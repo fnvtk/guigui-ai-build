@@ -44,6 +44,7 @@ describe("localizeUserFacingError", () => {
     expect(localizeUserFacingError("MCP request failed; inspect the configured integration")).toContain("检查已配置的插件连接");
     expect(localizeUserFacingError("Grok is not signed in to your grok.com account — choose Sign in to Grok in engine setup")).toBe("Grok 尚未登录 grok.com 账号，请在模型设置中选择“登录 Grok”。");
     expect(localizeUserFacingError("Failed after one automatic retry: provider returned a streaming completion error: Concurrency limit exceeded for account, please retry later")).toContain("并发请求已达到服务限制");
+    expect(localizeUserFacingError("provider returned a streaming completion error: Concurrency limit exceeded for user, please retry later")).toContain("请勿重复点击");
     expect(localizeUserFacingError("OpenMausBot restarted while this routine was running")).toBe("乖乖AI在任务执行期间重启，任务未完成，请重新运行。");
   });
 

@@ -13,7 +13,7 @@ export function localizeUserFacingError(raw: string): string {
   if (/^MCP server startup timed out\b/i.test(text) || /^MCP startup timed out\b/i.test(text)) return "MCP 服务启动超时，尚未执行工具操作，请检查服务状态后重试。";
   if (/^MCP request timed out\b/i.test(text)) return "MCP 请求超时，执行结果可能未知。请先查看当前操作状态或回执，确认没有产生副作用后再重试。";
   if (/^Failed after one automatic retry:\s*/i.test(text)) return `自动重试一次后仍未完成：${localizeUserFacingError(text.replace(/^Failed after one automatic retry:\s*/i, ""))}`;
-  if (/Concurrency limit exceeded for account/i.test(text)) return "并发请求已达到服务限制，请等待当前任务完成后再试。";
+  if (/Concurrency limit exceeded for (?:account|user)/i.test(text)) return "当前并发请求已达到服务限制，系统会等待队列空闲后再继续；请勿重复点击。若持续超过 1 分钟，请检查模型服务状态。";
   if (/OpenMausBot restarted while this routine was running/i.test(text)) return "乖乖AI在任务执行期间重启，任务未完成，请重新运行。";
   if (/^MCP transport failed; execution outcome may be uncertain$/i.test(text)) return "MCP 传输失败，执行结果可能未知。请先查看当前操作状态或回执，再决定是否重试。";
   if (/^MCP tool returned invalid content; execution outcome may be uncertain$/i.test(text)) return "MCP 工具返回了无效内容，执行结果可能未知。请先查看当前操作状态或回执。";
