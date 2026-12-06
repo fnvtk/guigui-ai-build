@@ -42,9 +42,9 @@ function serverPageBridge(origin: string, answered: boolean) {
 describe("UpdateBanner", () => {
   it("shows the ready update and its restart on My Cloud's page", () => {
     const html = render({ status: "downloaded", version: "0.2.0" }, { location: { origin: CLOUD }, ogb: serverPageBridge(CLOUD, true) });
-    expect(html).toContain("乖乖AI 0.2.0 is ready");
-    expect(html).toContain("Restart to update");
-    expect(html).toContain("Later");
+    expect(html).toContain("乖乖AI 0.2.0 已就绪");
+    expect(html).toContain("重启更新");
+    expect(html).toContain("稍后");
   });
 
   it("is absent from another server's page, which never gets the updater", () => {
@@ -64,14 +64,14 @@ describe("UpdateBanner", () => {
   it("says a ready update installs by itself the next time the person is away, beside its Restart", () => {
     const html = render({ status: "downloaded", version: "0.2.0", installsByItself: true });
     expect(html).toContain("乖乖AI installs it by itself the next time you");
-    expect(html).toContain("Restart to update");
+    expect(html).toContain("重启更新");
     expect(render({ status: "downloaded", version: "0.2.0", installMode: "handoff", installsByItself: true })).not.toContain("by itself");
   });
 
   it("offers restart only after native preparation is complete", () => {
     const html = render({ status: "downloaded", version: "0.2.0" });
-    expect(html).toContain("0.2.0 is ready");
-    expect(html).toContain("Restart to update");
+    expect(html).toContain("0.2.0 已就绪");
+    expect(html).toContain("重启更新");
   });
 
   it("keeps restart busy and displays the recovery instruction", () => {
@@ -87,8 +87,8 @@ describe("UpdateBanner", () => {
 
   it("preserves system package hand-off without promising restart", () => {
     const html = render({ status: "downloaded", version: "0.2.0", installMode: "handoff" });
-    expect(html).toContain("Copy the install command and open a terminal.");
-    expect(html).not.toContain("Restart to update");
+    expect(html).toContain("复制安装命令并打开终端。");
+    expect(html).not.toContain("重启更新");
   });
 
   it("says why the automatic install did not run before the hand-off steps", () => {
@@ -98,15 +98,15 @@ describe("UpdateBanner", () => {
       command: "sudo apt-get install -y '/tmp/x.deb'",
     });
     expect(html).toContain("This session could not ask for administrator rights.");
-    expect(html).toContain("paste it in the terminal that opened");
+    expect(html).toContain("粘贴到已打开的终端");
     // a plain hand-off has nothing extra to explain
     expect(render({ status: "handed-off", version: "0.2.0", installMode: "handoff", terminalOpened: true, command: "x" }))
-      .toContain("Command copied");
+      .toContain("命令已复制");
   });
 
   it("a .deb that installs itself offers the restart, with the password step explained while it runs", () => {
     const ready = render({ status: "downloaded", version: "0.2.0", installMode: "restart" });
-    expect(ready).toContain("Restart to update");
+    expect(ready).toContain("重启更新");
     expect(ready).not.toContain("terminal");
     const running = render({ status: "installing", version: "0.2.0", installMode: "restart", message: "Installing the update. Enter your password if asked." });
     expect(running).toContain("Enter your password if asked.");
@@ -115,8 +115,8 @@ describe("UpdateBanner", () => {
   it("leaves the ready update to the sidebar's update button while the sidebar is in view", () => {
     expect(render({ status: "downloaded", version: "1.2.3", installMode: "restart" }, undefined, true)).toBe("");
     expect(render({ status: "installing", version: "1.2.3" }, undefined, true)).toBe("");
-    expect(render({ status: "downloaded", version: "1.2.3", installMode: "restart" }, undefined, false)).toContain("Restart");
-    expect(render({ status: "handed-off", version: "1.2.3", installMode: "handoff", command: "sudo apt install ./x.deb" }, undefined, true)).toContain("Finish in a terminal");
+    expect(render({ status: "downloaded", version: "1.2.3", installMode: "restart" }, undefined, false)).toContain("重启更新");
+    expect(render({ status: "handed-off", version: "1.2.3", installMode: "handoff", command: "sudo apt install ./x.deb" }, undefined, true)).toContain("在终端中完成更新");
     expect(render({ status: "error", message: "boom" }, undefined, true)).toBe("");
   });
 });

@@ -801,8 +801,8 @@ export async function intakeFiles<T extends DroppedFile & { type: string }>(
   const unsupported = rejectedNames.filter((name) => !ARCHIVE_NAME.test(name));
   const uploadErrors = results.flatMap((result) => result.uploadError ? [result.uploadError] : []);
   const pathless = [
-    unsupported.length ? `Unable to attach ${unsupported.join(", ")}. Choose a supported image, document, or audio file.` : "",
-    archives.length ? `Archives can't be attached: unzip ${archives.join(", ")} and attach the files inside.` : "",
+    unsupported.length ? `无法附加 ${unsupported.join(", ")}。请选择支持的图片、文档或音频文件。` : "",
+    archives.length ? `无法附加压缩包：请先解压 ${archives.join(", ")}，再附加其中的文件。` : "",
   ].filter(Boolean).join(" ") || null;
   const failed = uploadErrors.length ? uploadErrors.join("; ") : null;
   const notice = pathless && failed ? `${pathless} (${failed})` : (pathless ?? failed);

@@ -124,7 +124,6 @@ describe("the team library as a Chief of Staff reads it", () => {
       { name: "100x Marketing Team", summary: "Find a sharp position, ship campaigns quickly, and learn from measured experiments." },
       { name: "Reddit Lead Miner", summary: "Find high-intent public conversations, qualify them against an ICP, and prepare context-first outreach." },
       { name: "Competitor Watch", summary: "Monitor public competitor changes and turn meaningful evidence into a calm decision brief." },
-      { name: "Inbox Follow-up", summary: "Find genuine sales conversations that went quiet and prepare grounded follow-up drafts." },
     ]);
     expect(teams[0]?.roles[0]).toMatchObject({ name: "Nova", title: "SEO Strategist", lead: true });
     expect(teams.every((team) => team.roles.length > 0)).toBe(true);
@@ -132,7 +131,7 @@ describe("the team library as a Chief of Staff reads it", () => {
   });
 
   it("does not depend on a remote catalog", async () => {
-    await expect(libraryTeamRoles(vi.fn(async () => response({}, 503)) as unknown as typeof fetch)).resolves.toHaveLength(6);
+    await expect(libraryTeamRoles(vi.fn(async () => response({}, 503)) as unknown as typeof fetch)).resolves.toHaveLength(5);
   });
 });
 

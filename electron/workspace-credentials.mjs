@@ -1,6 +1,10 @@
 export const WORKSPACE_CREDENTIALS = [
   { section: "guaiWechat", field: "key", name: "guaiBillingWechatApiV3Key", env: "GUAI_WECHAT_API_V3_KEY" },
   { section: "guaiBilling", field: "key", name: "guaiBillingApiToken", env: "GUAI_BILLING_API_TOKEN" },
+  { section: "guaiBilling", field: "merchantNo", name: "guaiBillingJeepayMerchantNo", env: "GUAI_JEEPAY_MCH_NO" },
+  { section: "guaiBilling", field: "appId", name: "guaiBillingJeepayAppId", env: "GUAI_JEEPAY_APP_ID" },
+  { section: "guaiBilling", field: "appSecret", name: "guaiBillingJeepayAppSecret", env: "GUAI_JEEPAY_APP_SECRET" },
+  { section: "guaiBilling", field: "wayCode", name: "guaiBillingJeepayWayCode", env: "GUAI_JEEPAY_WAY_CODE" },
   { section: "xai", field: "key", name: "xaiApiKey", env: "XAI_API_KEY" },
   { section: "box", field: "token", name: "boxToken", env: "BOX_TOKEN" },
   { section: "tts", field: "key", name: "ttsKey", env: "OMB_TTS_KEY" },

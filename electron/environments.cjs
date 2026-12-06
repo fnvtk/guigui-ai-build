@@ -82,12 +82,12 @@ function workspaceSummary(state) {
 /** Native identity must not depend on a hosted renderer's version/title. `homeOrigin`: My Cloud once it is the person's
  * home: alone, it is simply the app; with a team or another place besides, the window names the place it shows. */
 function workspaceWindowTitle(state, companion, homeOrigin = null) {
-  if (companion) return `乖乖Ai — 已连接： ${companion.serverName} (${new URL(companion.endpoint).host})`;
+  if (companion) return `乖乖AI — 已连接： ${companion.serverName} (${new URL(companion.endpoint).host})`;
   const active = activeEnvironment(state);
-  if (listedPlace(active)) return `乖乖Ai — ${active.name}`;
-  if (active && active.kind !== "local" && active.origin !== homeOrigin) return `乖乖Ai — 服务器： ${active.name} (${new URL(active.origin).host})`;
-  if (active && homeOrigin && active.origin === homeOrigin && otherPlaces(state, homeOrigin) > 0) return `乖乖Ai — ${active.name}`;
-  return "乖乖Ai";
+  if (listedPlace(active)) return `乖乖AI — ${active.name}`;
+  if (active && active.kind !== "local" && active.origin !== homeOrigin) return `乖乖AI — 服务器： ${active.name} (${new URL(active.origin).host})`;
+  if (active && homeOrigin && active.origin === homeOrigin && otherPlaces(state, homeOrigin) > 0) return `乖乖AI — ${active.name}`;
+  return "乖乖AI";
 }
 
 /** Switching is a main-process action; a cloud page must not navigate itself onto the local bridge. */

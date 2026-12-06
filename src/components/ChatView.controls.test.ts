@@ -401,6 +401,16 @@ describe("thread control placement", () => {
       expect(markup).not.toContain("text-[13px]");
     }
   });
+  it("uses a neutral status card for unfinished work that needs continuation", () => {
+    const markup = renderToStaticMarkup(createElement(ErrorRow, {
+      message: "The bot's reply isn't proof the work was done; the failed step shows the error.",
+      onRetry: () => {},
+    }));
+    expect(markup).toContain("bg-warning/10");
+    expect(markup).not.toContain("bg-danger/10");
+    expect(markup).toContain("当前步骤尚未完成");
+    expect(markup).not.toContain('class="ui-button ui-button-md');
+  });
   it("directs ChatGPT plan limits to usage settings rather than repeatedly retrying", () => {
     const markup = renderToStaticMarkup(createElement(ErrorRow, { message: "ChatGPT plan usage limit reached (subscription_sharing_usage_limit_exceeded)", onRetry: () => {} }));
     expect(markup).toContain("Manage usage");
@@ -541,7 +551,7 @@ describe("thread control placement", () => {
       message: "OpenMausBot can't use this computer yet — embedded host failed: Screen Recording required. Relaunch OpenMausBot after granting any missing macOS permission.",
     }));
     expect(screen).toContain("Open Screen Recording Settings");
-    expect(screen).toContain("Relaunch OpenMausBot");
+    expect(screen).toContain("Relaunch 乖乖AI");
     expect(screen).not.toContain("Open Accessibility Settings");
     fixture.localMessage = "Accessibility required";
     const accessibility = renderToStaticMarkup(createElement(ErrorRow, {

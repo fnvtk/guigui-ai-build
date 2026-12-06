@@ -381,7 +381,7 @@ const support: AcpSupport = {
   effortLevels: ["low", "medium", "high"],
   defaultCli: "grok",
   nativeSource: "grok.acp",
-  loginNote: "Grok is not signed in to your grok.com account — choose Sign in to Grok in engine setup",
+  loginNote: "Grok 尚未登录 grok.com 账号，请在模型设置中选择“登录 Grok”。",
 
   // No Windows one-liner: the installer is a POSIX shell script.
   install: {

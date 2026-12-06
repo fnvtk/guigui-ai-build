@@ -52,10 +52,10 @@ export const desktopComputer = createDesktopComputer();
 /** Why a turn cannot use this computer, in words for the person and the bot alike. */
 export function thisComputerNotReady(desktop: DesktopComputer = desktopComputer, platform: NodeJS.Platform = process.platform): string {
   if (!desktop.granted()) {
-    return "Only the OpenMausBot app on this computer can let a bot use it. Open the app here, or let the bot work in its own browser or on a cloud desktop instead.";
+    return "只有本机乖乖AI应用可以控制这台电脑。请在本机打开乖乖AI，或改用机器人的浏览器和云端电脑。";
   }
   const reason = desktop.unavailableReason();
-  if (!reason) return `${THIS_COMPUTER_NOT_READY}make sure OpenMausBot has the permissions it asks for, then restart it`;
+  if (!reason) return `${THIS_COMPUTER_NOT_READY}请确认已授予所需权限，然后重启乖乖AI。`;
   const permission = platform === "darwin" && /(?:Screen Recording|Accessibility).*required/i.test(reason);
-  return `${THIS_COMPUTER_NOT_READY}${reason}${permission ? ". Relaunch OpenMausBot after granting the missing macOS permission." : ""}`;
+  return `${THIS_COMPUTER_NOT_READY}${reason}${permission ? "请在系统设置中授予缺少的 macOS 权限，然后重启乖乖AI。" : ""}`;
 }

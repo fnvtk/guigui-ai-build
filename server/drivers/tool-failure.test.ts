@@ -28,6 +28,7 @@ describe("why a chat turn stopped on a tool call", () => {
   });
 
   it("adds a recovery path for computer, hand-off and page failures", () => {
+    expect(toolFailureMessage(["computer_list_apps"], [])).toContain("自动调用 select_computer");
     expect(toolFailureMessage(["select_computer"], [])).toContain("call select_computer with no arguments");
     expect(toolFailureMessage(["coordinate_bots"], [])).toContain("call list_bots or list_room_targets");
     expect(toolFailureMessage(["agents_show_html"], [])).toContain("call show_html with html, jsx or path");
@@ -40,6 +41,7 @@ describe("why a chat turn stopped on a tool call", () => {
 
 describe("recoverable tool failures", () => {
   it("treats click, wait and timeout-related tools as recoverable", () => {
+    expect(isRecoverableToolFailure("computer_list_apps")).toBe(true);
     expect(isRecoverableToolFailure("browser_agent_browser_click")).toBe(true);
     expect(isRecoverableToolFailure("browser_agent_browser_wait_ms")).toBe(true);
     expect(isRecoverableToolFailure("agent_browser_wait_for_text")).toBe(true);

@@ -1,5 +1,5 @@
 /** Shown in the chat when an engine could not start the `agents` MCP server, a bot's only way to reach other bots. */
-export const TEAM_TOOLS_FAILED = "This bot's team tools didn't connect, so it couldn't reach other bots this time. They reconnect on your next message.";
+export const TEAM_TOOLS_FAILED = "此机器人的团队工具连接失败，本次无法联系其他机器人；下次发送消息时会重新连接。";
 
 /** One MCP server's startup state, as Claude Code's `system/init` lists it in `mcp_servers` and
  * Codex's `mcpServer/startupStatus/updated` sends it: the `agents` server failed. */

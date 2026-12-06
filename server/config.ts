@@ -10,6 +10,7 @@ import { writeFileAtomic } from "./atomic.ts";
 import { anthropicKeyEnv } from "./anthropic-key-env.ts";
 import { withoutComputerEngine } from "./computer-engine-removal.ts";
 import { newBotDefaultsSchema, type NewBotDefaults } from "./new-bot-defaults.ts";
+import type { GuaiBillingPlan } from "../shared/guai-billing.ts";
 import { replaySettings } from "./replay-settings.ts";
 import { EFFORT_LEVELS, type EffortLevel } from "../shared/wire.ts";
 import { isModelVariant, type InstanceConfigMap, type McpServerSpec, type ModelSelection } from "./contracts.ts";
@@ -376,7 +377,13 @@ const appConfigSchema = z.object({
     .optional(),
   /** Composio project key; `userId`/`sessionId` reuse one Composio Session. */
   guaiWechat: z.object({ key: optionalText, enabled: z.boolean().optional(), appId: optionalText, merchantId: optionalText, merchantCertificatePath: optionalText, privateKeyPath: optionalText, platformCertificatePath: optionalText, platformSerialNo: optionalText, notifyUrl: optionalText }).optional(),
-  guaiBilling: z.object({ provider: z.enum(["generic", "karuo-ai"]).optional(), localModulePath: optionalText, key: optionalText, apiUrl: optionalText, catalogPath: optionalText, statusPath: optionalText, returnTargetId: optionalText }).optional(),
+  guaiBilling: z.object({
+    provider: z.enum(["generic", "karuo-ai", "jeepay"]).optional(), localModulePath: optionalText, key: optionalText, apiUrl: optionalText,
+    catalogPath: optionalText, statusPath: optionalText, balancePath: optionalText, returnTargetId: optionalText, merchantNo: optionalText, appId: optionalText,
+    appSecret: optionalText, wayCode: optionalText, currency: optionalText, notifyUrl: optionalText, returnUrl: optionalText,
+    jeepayPaymentChannelsLiveVerified: z.boolean().optional(),
+    plans: z.array(z.object({ skuId: z.string().min(1).max(120), name: z.string().min(1).max(200), description: z.string().max(2_000).optional(), displayPrice: z.string().max(100).optional(), availability: z.enum(["available", "reference_only"]).optional(), checkoutEnabled: z.boolean().optional(), priceVersionId: z.string().max(200).optional(), currency: z.string().max(8).optional(), amountMinor: z.number().int().min(1).max(1_000_000_000).optional(), includedCredits: z.number().nonnegative().optional(), kind: z.string().max(100).optional(), referenceOnly: z.boolean().optional() }).strict()).max(100).optional(),
+  }).optional(),
   composio: z.object({ apiKey: optionalText, userId: optionalText, sessionId: optionalText }).optional(),
   box: z.object({ token: optionalText }).optional(),
   vps: vpsConfigSchema.optional(),
@@ -504,7 +511,7 @@ export interface AppConfig extends HelperConfig {
   billing?: { currency?: string; prices?: Record<string, { inputPerMillion: number; outputPerMillion: number; cachedInputPerMillion?: number }> };
   openaiCompat?: { key?: string; url?: string; model?: string; provider?: string };
   guaiWechat?: { key?: string; enabled?: boolean; appId?: string; merchantId?: string; merchantCertificatePath?: string; privateKeyPath?: string; platformCertificatePath?: string; platformSerialNo?: string; notifyUrl?: string };
-  guaiBilling?: { provider?: "generic" | "karuo-ai"; localModulePath?: string; key?: string; apiUrl?: string; catalogPath?: string; statusPath?: string; returnTargetId?: string };
+  guaiBilling?: { provider?: "generic" | "karuo-ai" | "jeepay"; localModulePath?: string; key?: string; apiUrl?: string; catalogPath?: string; statusPath?: string; balancePath?: string; returnTargetId?: string; merchantNo?: string; appId?: string; appSecret?: string; wayCode?: string; currency?: string; notifyUrl?: string; returnUrl?: string; jeepayPaymentChannelsLiveVerified?: boolean; plans?: GuaiBillingPlan[] };
   composio?: { apiKey?: string; userId?: string; sessionId?: string };
   /** Boat token (ascii.dev renamed Box to Boat); config key "box", env BOX_TOKEN. */
   box?: { token?: string };
@@ -789,7 +796,26 @@ export function loadConfig(): AppConfig {
   cfg.guaiWechat = { ...cfg.guaiWechat };
   if (process.env.GUAI_WECHAT_API_V3_KEY !== undefined) cfg.guaiWechat.key = process.env.GUAI_WECHAT_API_V3_KEY;
   cfg.guaiBilling = { ...cfg.guaiBilling };
+  const billingProvider = process.env.GUAI_BILLING_PROVIDER;
+  if (billingProvider === "generic" || billingProvider === "karuo-ai" || billingProvider === "jeepay") cfg.guaiBilling.provider = billingProvider;
+  if (process.env.GUAI_BILLING_API_URL !== undefined) cfg.guaiBilling.apiUrl = process.env.GUAI_BILLING_API_URL;
+  if (process.env.GUAI_BILLING_CATALOG_PATH !== undefined) cfg.guaiBilling.catalogPath = process.env.GUAI_BILLING_CATALOG_PATH;
+  if (process.env.GUAI_BILLING_STATUS_PATH !== undefined) cfg.guaiBilling.statusPath = process.env.GUAI_BILLING_STATUS_PATH;
   if (process.env.GUAI_BILLING_API_TOKEN !== undefined) cfg.guaiBilling.key = process.env.GUAI_BILLING_API_TOKEN;
+  if (process.env.GUAI_BILLING_BALANCE_PATH !== undefined) cfg.guaiBilling.balancePath = process.env.GUAI_BILLING_BALANCE_PATH;
+  if (process.env.GUAI_BILLING_RETURN_TARGET_ID !== undefined) cfg.guaiBilling.returnTargetId = process.env.GUAI_BILLING_RETURN_TARGET_ID;
+  if (process.env.JEEPAY_API_BASE !== undefined) cfg.guaiBilling.apiUrl = process.env.JEEPAY_API_BASE;
+  if (process.env.JEEPAY_MCH_NO !== undefined) cfg.guaiBilling.merchantNo = process.env.JEEPAY_MCH_NO;
+  if (process.env.JEEPAY_APP_ID !== undefined) cfg.guaiBilling.appId = process.env.JEEPAY_APP_ID;
+  if (process.env.JEEPAY_API_SECRET !== undefined) cfg.guaiBilling.appSecret = process.env.JEEPAY_API_SECRET;
+  if (process.env.JEEPAY_WAY_CODE !== undefined) cfg.guaiBilling.wayCode = process.env.JEEPAY_WAY_CODE;
+  if (process.env.JEEPAY_PAYMENT_CHANNELS_LIVE_VERIFIED !== undefined) cfg.guaiBilling.jeepayPaymentChannelsLiveVerified = process.env.JEEPAY_PAYMENT_CHANNELS_LIVE_VERIFIED === "true";
+  if (process.env.JEEPAY_NOTIFY_URL !== undefined) cfg.guaiBilling.notifyUrl = process.env.JEEPAY_NOTIFY_URL;
+  if (process.env.JEEPAY_RETURN_URL !== undefined) cfg.guaiBilling.returnUrl = process.env.JEEPAY_RETURN_URL;
+  if (process.env.GUAI_JEEPAY_MCH_NO !== undefined) cfg.guaiBilling.merchantNo = process.env.GUAI_JEEPAY_MCH_NO;
+  if (process.env.GUAI_JEEPAY_APP_ID !== undefined) cfg.guaiBilling.appId = process.env.GUAI_JEEPAY_APP_ID;
+  if (process.env.GUAI_JEEPAY_APP_SECRET !== undefined) cfg.guaiBilling.appSecret = process.env.GUAI_JEEPAY_APP_SECRET;
+  if (process.env.GUAI_JEEPAY_WAY_CODE !== undefined) cfg.guaiBilling.wayCode = process.env.GUAI_JEEPAY_WAY_CODE;
   cfg.openaiCompat = { ...cfg.openaiCompat };
   if (process.env.OPENAI_COMPAT_API_KEY !== undefined) cfg.openaiCompat.key = process.env.OPENAI_COMPAT_API_KEY;
   if (process.env.OPENAI_COMPAT_URL !== undefined) cfg.openaiCompat.url = process.env.OPENAI_COMPAT_URL;
@@ -855,6 +881,10 @@ export function syncCredentialEnv(patch: Partial<Omit<AppConfig, "threads" | "ne
     [patch.openai?.key, "OMB_OPENAI_API_KEY"],
     [patch.openrouter?.key, "OMB_OPENROUTER_API_KEY"],
     [patch.guaiBilling?.key, "GUAI_BILLING_API_TOKEN"],
+    [patch.guaiBilling?.merchantNo, "GUAI_JEEPAY_MCH_NO"],
+    [patch.guaiBilling?.appId, "GUAI_JEEPAY_APP_ID"],
+    [patch.guaiBilling?.appSecret, "GUAI_JEEPAY_APP_SECRET"],
+    [patch.guaiBilling?.wayCode, "GUAI_JEEPAY_WAY_CODE"],
     [patch.guaiWechat?.key, "GUAI_WECHAT_API_V3_KEY"],
     [patch.composio?.apiKey, "COMPOSIO_API_KEY"],
     [patch.box?.token, "BOX_TOKEN"],

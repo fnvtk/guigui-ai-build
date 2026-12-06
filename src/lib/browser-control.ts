@@ -227,14 +227,14 @@ export function streamTransport(client: PreviewStreamClient, control: {
     take: () => new Promise((resolve, reject) => {
       const before = control.current();
       if (before?.controller === "you") { resolve({ waited: false }); return; }
-      if (!client.send({ type: "takeControl" })) { reject(new Error("The browser view is not connected. Reconnect it, then try again.")); return; }
+      if (!client.send({ type: "takeControl" })) { reject(new Error("浏览器视图未连接，请重新连接后重试。")); return; }
       const waited = before?.controller === "agent";
       const done = (outcome: () => void) => { clearTimeout(timer); unwatch(); outcome(); };
-      const timer = setTimeout(() => done(() => reject(new Error("Could not take control of the browser. Try again shortly."))), TAKE_TIMEOUT_MS);
+      const timer = setTimeout(() => done(() => reject(new Error("暂时无法接管浏览器，请稍后重试。"))), TAKE_TIMEOUT_MS);
       const unwatch = control.watch((next) => {
         if (next?.controller === "you") done(() => resolve({ waited }));
         else if (next?.controller === "another-viewer") done(() => reject(new Error(heldElsewhere)));
-        else if (next === null) done(() => reject(new Error("The browser view disconnected.")));
+        else if (next === null) done(() => reject(new Error("浏览器视图已断开连接。")));
       });
     }),
     release: async () => { client.send({ type: "releaseControl" }); },

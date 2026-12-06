@@ -2,6 +2,7 @@ import { guaiSurfacePlan, guaiOffersSurface, guaiRemovedDesktopPath } from "./gu
 import { createGuaiBilling } from "./guai-billing.ts";
 import { GuaiBillingSqliteStore } from "./guai-billing-store.ts";
 import { createGuaiBillingRoutes } from "./routes/guai-billing.ts";
+import { createGuaiJeepayNotifyHandler } from "./routes/guai-jeepay-notify.ts";
 // Import first: it reads a Cloud home's secrets off the launcher's pipe before any module can start a process.
 import { BOOT_CLOUD_SECRETS } from "./cloud-secrets-boot.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -187,7 +188,7 @@ import {
 import { serveStatic } from "./static-files.ts";
 import { startUpkeep } from "./host/start-upkeep.ts";
 import { ComputerControl } from "./computer-control.ts";
-import { resetPathCache } from "./env-path.ts";
+import { registerFallbackPathDir, resetPathCache } from "./env-path.ts";
 import { registerEnginesBinDir } from "./engine-install.ts";
 import { appendUsage, flushUsageLedger, queuedTurnTrigger, usageTriggerFor, type UsageRow, type UsageTrigger } from "./usage-ledger.ts";
 import { createTraceRecorder } from "./usage-trace/recorder.ts";
@@ -808,6 +809,7 @@ function customDomainStatus() {
 const registry = new ProviderRegistry(BUILT_IN_DRIVERS, { statusFile: join(DATA_DIR, "providers", "engine-status.json") });
 const supportsApprovalMode = createApprovalModeSupport(registry);
 registerEnginesBinDir();
+if (process.env.OMB_RESOURCES_PATH) registerFallbackPathDir(join(process.env.OMB_RESOURCES_PATH, "codex", "bin"));
 
 // Set only when a turn is admitted, never on queue or steer, so a second person's words cannot re-book the first person's turn.
 const turnTriggers = new Map<string, UsageTrigger>();
@@ -1869,13 +1871,14 @@ function agentsIntegration(
   generation: string,
   roomHandoffId?: string,
   hostFiles = false,
+  turnKind: TurnKind = "person",
 ) {
   const bot = store.bot(botId), speaking = botForThread(botId, threadId) ?? bot;
   // Only advertises the tools; the routes behind them refuse regardless.
   const host = { skillAuthoring: skillAuthoringEnabled(cfg), sharedComputers: lendingEnabled(), cloudHome: Boolean(CLOUD_HOME), team: Boolean(CLOUD_TEAM), escalations: chiefEscalationsEnabled(cfg),
     voiceNotes: tts.voiceReady(cfg, speaking?.voice) && speaking?.voiceNotes !== false, x: Boolean(researchCredential(cfg.treg?.key)), research: researchAvailability.available() };
   return { ...agentsProxyLaunch(), env: agentsServerEnv({ threadId, bot: bot ?? { id: botId }, room: Boolean(store.groupByThread(threadId)), teamComputer: Boolean(bot && inheritedTeamComputer(bot)), host },
-    { generation, depth, skillAuthoring, roomHandoffId, ...(hostFiles && !CLOUD_HOME && !HOSTED_WORKSPACE ? { deliversSavedFiles: true } : {}) },
+    { generation, depth, turnKind, skillAuthoring, roomHandoffId, ...(hostFiles && !CLOUD_HOME && !HOSTED_WORKSPACE ? { deliversSavedFiles: true } : {}) },
     (turn) => mintInternalCapability({ botId, threadId, kind: "agents", createdBots: 0, openedThreads: 0, ...turn }), `http://127.0.0.1:${PORT}`) };
 }
 
@@ -6502,12 +6505,12 @@ bus.subscribe((event: RuntimeEvent) => {
       break;
     case "item.completed":
       if (event.itemType === "assistant_text") {
-        pushAssistantText(event.text, event.turnId);
+        pushAssistantText(event.text, liveTurnId);
       } else if (event.itemType === "assistant_image") {
         try {
           const decoded = decodeGeneratedImage(event.data);
           const saved = saveImage(decoded.bytes, decoded.mime);
-          const key = turnAttachmentKey(event.threadId, event.turnId);
+          const key = turnAttachmentKey(event.threadId, liveTurnId);
           const current = turnAttachmentsByTurn.get(key) ?? [];
           current.push({ kind: "image", path: saved.path, mime: saved.mime });
           turnAttachmentsByTurn.set(key, current);
@@ -8385,7 +8388,8 @@ async function startTurn(
       // One reachability rule: a bot is never told about a peer that coordinate_bots would refuse.
       const sectionPeers = reachablePeers(store.bots, bot);
       if (agentsMounted) {
-        integrations.agents = agentsIntegration(bot.id, threadId, commsDepth, skillAuthoring, dispatchClaimId, opts?.coordination?.id, worksInWorkspace);
+        integrations.agents = agentsIntegration(bot.id, threadId, commsDepth, skillAuthoring, dispatchClaimId, opts?.coordination?.id, worksInWorkspace,
+          directTurnKind({ ...opts, peerAsk: opts?.peerAsk ?? userMessage.peerAsk }));
       }
       if (instance.adapter.capabilities.hooks === true && hooksEnabled()) {
         integrations.hooks = hooksIntegration(bot.id, threadId, dispatchClaimId);
@@ -9853,7 +9857,7 @@ async function runClaimedGroupMemberTurn(
     !cardContinuation &&
     instance.adapter.capabilities.agentsMcp === true;
   if (instance.adapter.capabilities.agentsMcp === true) {
-    integrations.agents = agentsIntegration(bot.id, threadId, hop, skillAuthoring, internalGeneration, orchestration?.roomHandoffId, supportsWorkspaceFiles(instance.driverKind));
+    integrations.agents = agentsIntegration(bot.id, threadId, hop, skillAuthoring, internalGeneration, orchestration?.roomHandoffId, supportsWorkspaceFiles(instance.driverKind), "handoff");
   }
   if (instance.adapter.capabilities.hooks === true && hooksEnabled()) {
     integrations.hooks = hooksIntegration(bot.id, threadId, internalGeneration);
@@ -12562,12 +12566,26 @@ ROUTES.push(createMcpServerRoutes({
   mcpServerResponse, mcpPolicyRefusal, persistMcpServers, savedCustomDomain, appCatalog: chatAppsMcp, forgetPeople: (name) => teamConnections.forgetServer(name), health: mcpServersHost.health, botsPath: () => brokerPath(botBox),
   connectionsChanged: (change) => void routineHolds?.connections(change) }));
 const guaiBillingConfig = () => ({
-  provider: cfg.guaiBilling?.provider ?? "karuo-ai",
-  apiUrl: cfg.guaiBilling?.apiUrl,
+  provider: cfg.guaiBilling?.provider ?? "jeepay",
+  apiUrl: cfg.guaiBilling?.apiUrl ?? "https://api.pay.quwanzhi.com",
   apiToken: cfg.guaiBilling?.key,
   sessionCookie: process.env.GUAI_BILLING_SESSION_COOKIE,
   catalogPath: cfg.guaiBilling?.catalogPath,
   statusPath: cfg.guaiBilling?.statusPath,
+  balancePath: cfg.guaiBilling?.balancePath,
+  merchantNo: cfg.guaiBilling?.merchantNo ?? "M1794764707",
+  appId: cfg.guaiBilling?.appId ?? "6af9efa5e4b0f26ea24f258a",
+  appSecret: cfg.guaiBilling?.appSecret,
+  wayCode: cfg.guaiBilling?.wayCode ?? "WX_NATIVE",
+  currency: cfg.guaiBilling?.currency,
+  notifyUrl: cfg.guaiBilling?.notifyUrl,
+  returnUrl: cfg.guaiBilling?.returnUrl,
+  jeepayPaymentChannelsLiveVerified: cfg.guaiBilling?.jeepayPaymentChannelsLiveVerified,
+  plans: cfg.guaiBilling?.plans ?? [
+    { skuId: "guai-ai-standard-monthly", name: "普通版", description: "每月 2,000 积分", displayPrice: "¥19.8 / 月", currency: "CNY", amountMinor: 1980, includedCredits: 2000, kind: "subscription" },
+    { skuId: "guai-ai-pro-monthly", name: "专业版", description: "每月 8,000 积分", displayPrice: "¥198 / 月", currency: "CNY", amountMinor: 19800, includedCredits: 8000, kind: "subscription" },
+    { skuId: "guai-ai-super-monthly", name: "超级版", description: "每月 50,000 积分", displayPrice: "¥1980 / 月", currency: "CNY", amountMinor: 198000, includedCredits: 50000, kind: "subscription" },
+  ],
   returnTargetId: cfg.guaiBilling?.returnTargetId,
   localModuleConnected: false,
 });
@@ -12585,6 +12603,19 @@ const guaiBillingRoutes = createGuaiBillingRoutes({
   getConfig: guaiBillingConfig,
   customerId: (auth) => auth.kind === "loopback" && auth.scopes.includes("admin") && auth.trust !== "service" && !auth.companionDevice
     ? `guai-${createHash("sha256").update(ENVIRONMENT_ID).digest("hex")}` : null,
+});
+const guaiJeepayNotify = createGuaiJeepayNotifyHandler({
+  config: guaiBillingConfig,
+  findOrder: (orderId) => guaiBillingOrders.getByOrderId(orderId),
+  updateOrder: (order) => guaiBillingOrders.update(order),
+  plans: () => guaiBillingConfig().plans ?? [],
+  // Keep the public endpoint fail-closed until the host's real credit/membership
+  // module is wired. A payment notification must not be acknowledged early.
+  fulfill: async (order) => {
+    const plan = guaiBillingConfig().plans?.find((item) => item.skuId === order.skuId);
+    if (!plan?.includedCredits || !Number.isSafeInteger(plan.includedCredits)) throw new Error("套餐积分未配置");
+    await guaiBillingOrders.grantCredits(order, plan.includedCredits);
+  },
 });
 ROUTES.push(async (context) => {
   if (!context.path.startsWith("/api/guai-billing/")) return PASS;
@@ -12794,6 +12825,7 @@ const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
       return;
     }
     // Two public routes come first; everything else needs the loopback owner or a paired session with the right scope.
+    if (path === "/api/billing/notify/jeepay") return guaiJeepayNotify(req, res, () => readBody(req));
     if (method === "GET" && !path.startsWith("/api/") && !path.startsWith("/.well-known/") && (moveFreeze.screen(path) ? (res.writeHead(302, { location: moveFreeze.screen(path)!, "cache-control": "no-store" }).end(), true) : serveStatic(res, path, STATIC_DIR))) return;
     if (method === "GET" && path === "/.well-known/openmausbot/environment") {
       return json(res, 200, environmentDescriptor({ environmentId: ENVIRONMENT_ID, ...TEAM_LABEL, desktopManaged: DESKTOP_MANAGED, emailSignIn: !HOSTED_WORKSPACE && !CLOUD_HOME && emailSignIn.enabled(), sharedComputers: lendingEnabled(), cloudHome: Boolean(CLOUD_HOME), cloudTeam: CLOUD_TEAM !== null, ownHome: ownHome.takesMove() }));

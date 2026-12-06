@@ -300,7 +300,7 @@ interface PhonePairingWindowSnapshot {
 }
 
 const PAIRING_OPEN_FAILURE_MESSAGE =
-  "Device pairing did not open. Open Advanced & troubleshooting, confirm Remote access is on, then try again.";
+  "设备配对页面未打开。请打开“高级与故障排查”，确认远程访问已开启后重试。";
 
 export function companionPairingOpenFailure(
   companion: PhonePairingWindowSnapshot & { enabled: boolean; error?: string },
@@ -390,7 +390,7 @@ export function startNonOverlappingPhoneSetupPoll<T>(
 }
 
 const START_FAILURE_MESSAGE =
-  "Remote access could not start. Open Advanced & troubleshooting, then try turning Remote access on again.";
+  "远程访问无法启动。请打开“高级与故障排查”，重新开启远程访问后重试。";
 
 export function companionStartFailure(
   companion: Pick<PhoneSetupCompanionSnapshot, "enabled"> & { error?: string },

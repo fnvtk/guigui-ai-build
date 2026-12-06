@@ -25,21 +25,18 @@ export const NOTICES = [
   WHATS_NEW_NOTICE,
   UPDATES_CONSENT_NOTICE,
   TWO_PLACES_NOTICE,
-  PRODUCT_HUNT_NOTICE,
   CLOUD_INTRO,
   CLOUD_TRIAL_NOTICE,
   CLOUD_NOTICE,
-  BOAT_OFFER_NOTICE,
-  STAR_NOTICE,
 ] as const;
 
 export type NoticeId = (typeof NOTICES)[number];
 
-export type NoticeFacts = Record<NoticeId, boolean | null>;
+export type NoticeFacts = Record<string, boolean | null>;
 
 /** `launch`: the notice this launch already showed (launchNotice), the only one besides the product-updates question that
  * may show again in it. */
-export function nextNotice(facts: NoticeFacts, seen: (id: NoticeId) => boolean, launch: NoticeId | null = null): NoticeId | null {
+export function nextNotice(facts: NoticeFacts, seen: (id: string) => boolean, launch: string | null = null): NoticeId | null {
   for (const id of NOTICES) {
     if (seen(id) || (launch !== null && id !== launch && id !== UPDATES_CONSENT_NOTICE)) continue;
     if (facts[id] === null) return null;

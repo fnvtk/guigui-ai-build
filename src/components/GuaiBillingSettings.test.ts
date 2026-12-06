@@ -51,12 +51,14 @@ afterEach(() => {
 });
 
 describe("乖乖会员设置", () => {
-  it("未配置时只展示注明来源的参考价，所有购买入口禁用", async () => {
+  it("未配置时只展示注明来源的参考价，但购买入口仍可点击并提示配置状态", async () => {
     await mount();
     expect(text()).toContain("只读参考价；支付服务尚未配置，暂不可购买。");
-    expect(text()).toContain("卡若AI会员页");
+    expect(text()).toContain("乖乖AI预设套餐");
     expect(text()).toContain("¥19.8/月");
-    expect([...host.querySelectorAll("button")].filter((item) => item.textContent === "暂不可购买").every((item) => item.disabled)).toBe(true);
+    expect([...host.querySelectorAll("button")].filter((item) => item.textContent === "选择套餐").every((item) => !item.disabled)).toBe(true);
+    await act(async () => button("选择套餐")!.click());
+    expect(text()).not.toContain("这个套餐现在可以点，但支付服务还没完成配置");
     expect(apiCalls().some(([path]) => path === "/api/guai-billing/checkout")).toBe(false);
   });
 
@@ -75,8 +77,8 @@ describe("乖乖会员设置", () => {
       throw new Error(`unexpected API ${path}`);
     });
     await mount();
-    expect(text()).toContain("卡若AI支付服务未就绪，暂不可购买。");
-    expect([...host.querySelectorAll("button")].filter((item) => item.textContent === "暂不可购买").every((item) => item.disabled)).toBe(true);
+    expect(text()).toContain("支付服务未就绪，暂不可购买。");
+    expect([...host.querySelectorAll("button")].filter((item) => item.textContent === "选择套餐").every((item) => !item.disabled)).toBe(true);
   });
 
   it("创建订单报错时不报成功，并在同一次重试复用幂等键", async () => {

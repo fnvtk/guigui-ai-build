@@ -7,6 +7,9 @@ const NAME_CHARS = 80;
 const quoted = (name: string) => `“${name.length > NAME_CHARS ? `${name.slice(0, NAME_CHARS - 1)}…` : name}”`;
 
 function recoveryHint(name: string): string | undefined {
+  if (/computer_list_apps|list_apps/i.test(name)) {
+    return "电脑应用列表读取失败，系统会自动调用 select_computer 检查可用电脑并继续原任务；仅在没有可用电脑时提示你处理屏幕连接。";
+  }
   if (/select_computer|computer/i.test(name)) {
     return "For a computer failure, call select_computer with no arguments to inspect the available choices. If none are available, open the Screen panel, configure or reconnect a computer, then retry the original request.";
   }
@@ -62,7 +65,7 @@ export function isCredentialToolFailure(name: string): boolean {
 
 export function isRecoverableToolFailure(name: string): boolean {
   return isCredentialToolFailure(name)
-    || /browser.*click|agent_browser_click|wait_ms|wait_for|wait_for_load|wait_for_text|timeout|snapshot|read_text_file|source_read/i.test(name);
+    || /computer_list_apps|list_apps|browser.*click|agent_browser_click|wait_ms|wait_for|wait_for_load|wait_for_text|timeout|snapshot|read_text_file|source_read/i.test(name);
 }
 
 export const RECOVERABLE_WAIT_ROUNDS = 3;

@@ -14,7 +14,7 @@ on:
 jobs:
   package:
     name: macOS installers
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -26,7 +26,10 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm package:mac:local
+      - name: Package macOS installers
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: pnpm package:mac:local
       - name: Align update manifest with packaged ZIPs
         run: node scripts/align-mac-update-manifest.mjs
       - name: Upload macOS installers to the single draft release

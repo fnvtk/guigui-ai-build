@@ -25,6 +25,6 @@ export async function fillSavedLogin(ref: Pick<ComputerHelpRef, "botId" | "threa
     body: JSON.stringify({ threadId: ref.threadId }),
   }) as { ok?: boolean; text?: string; error?: string };
   if (body && body.ok === false) {
-    throw new Error(typeof body.text === "string" && body.text ? body.text : (typeof body.error === "string" && body.error ? body.error : "Could not fill the saved login."));
+    throw new Error(typeof body.text === "string" && body.text ? body.text : (typeof body.error === "string" && body.error ? body.error : "无法填写已保存的登录信息。"));
   }
 }

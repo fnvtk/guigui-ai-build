@@ -38,7 +38,7 @@ export const brandSchema = z
 
 export type Brand = z.infer<typeof brandSchema>;
 
-export const DEFAULT_BRAND: Brand = { name: "乖乖Ai" };
+export const DEFAULT_BRAND: Brand = { name: "乖乖AI" };
 
 export interface BrandStatus {
   brand: Brand;

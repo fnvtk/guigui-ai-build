@@ -238,6 +238,20 @@ describe("connecting an AI on the first screen", () => {
     delete window.ogb;
   });
 
+  it("keeps the connection dialog to one login path when SimpleAPI is configured", async () => {
+    const simpleApi: InstanceInfo = {
+      ...engine("openai-compat-fixture", "openai-compat", "SimpleAPI", false),
+      install: undefined,
+      access: "api",
+    };
+    window.ogb = { organization: bridge } as unknown as typeof window.ogb;
+    f.instances = [simpleApi];
+    await show();
+    expect(host.querySelector('[data-engine-setup="openai-compat-fixture"]')).not.toBeNull();
+    expect(f.row).toBeNull();
+    delete window.ogb;
+  });
+
   it("opens as the Connect an AI dialog, which Escape and a click outside close", async () => {
     const onClose = vi.fn();
     await act(async () => { root.render(createElement(ConnectAiDialog, { tested: null, onClose })); });
