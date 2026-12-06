@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import { useAdvancedMode } from "@/lib/interface-mode";
 import { useLiveTurn } from "@/lib/stop-turn";
 import { useStore } from "@/state/store";
+import { engineReady } from "@/components/EngineLibrary";
 import type { FirstReplyRescue } from "../../shared/first-reply-rescue";
 
 const pill = "rounded-full border border-hairline/40 px-2.5 py-1 text-[13px] text-ink hover:bg-raised";
@@ -26,6 +27,8 @@ export function FirstReplyRescueRow({ rescue, text, at }: { rescue: FirstReplyRe
   useAiSwitchRow({ threadId: rescue.threadId, turnId: rescue.turnId, live });
   if (rescue.settled) return null;
   const ai = state.instances.find((instance) => instance.instanceId === rescue.instanceId)?.displayName || rescue.ai;
+  const configured = state.instances.find((instance) => instance.instanceId === rescue.instanceId);
+  if (configured?.snapshot && engineReady(configured)) return null;
   // Where this bot's AI is chosen: the bot panel in Simple mode, the chat header in Advanced. A room's header and a
   // remote client's Advanced header have no model chip.
   const remote = window.ogb?.remoteClient?.active === true;

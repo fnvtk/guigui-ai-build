@@ -5,7 +5,7 @@ import { brandStatus } from "@/lib/brand";
 import { jobRoutine, useCloudIntent } from "@/lib/cloud-intent";
 import { CLOUD_INTENT_GIVEN, cloudSetupStage } from "@/lib/cloud-setup";
 import { cornerPopupWaits, firstReplyPending } from "@/lib/corner-popup";
-import { WHATS_NEW_NOTICE, CLOUD_INTRO, CLOUD_TRIAL_NOTICE, CLOUD_NOTICE, launchNotice, markLaunchNotice, nextNotice, SIMPLE_MODE_NOTICE, TWO_PLACES_NOTICE, UPDATES_CONSENT_NOTICE } from "@/lib/notices";
+import { WHATS_NEW_NOTICE, launchNotice, markLaunchNotice, nextNotice, SIMPLE_MODE_NOTICE, TWO_PLACES_NOTICE, UPDATES_CONSENT_NOTICE } from "@/lib/notices";
 import { useTwoPlaces } from "@/lib/two-places";
 import { useSimpleModePromptSeen } from "@/lib/simple-mode-prompt";
 import { cloudSignInDue, welcomeFinishedThisLaunch, type WelcomeViewer } from "@/lib/onboarding";
@@ -58,7 +58,7 @@ export function AppNotices({ quiet = false, viewer = null }: { quiet?: boolean; 
   const consentNow = consentWaits === true || consentFact === false ? false : consentWaits === null || mausBotFirst ? null : consentFact;
   // After a closed popup only the product-updates question may follow in this launch; nothing else does.
   const notice = waits ? null : closed ? (consentNow === true ? UPDATES_CONSENT_NOTICE : null) : consentHere || simpleDue || twoFact !== false ? nextNotice({
-    [WHATS_NEW_NOTICE]: false, [CLOUD_INTRO]: false, [CLOUD_TRIAL_NOTICE]: false, [CLOUD_NOTICE]: false,
+    [WHATS_NEW_NOTICE]: false,
     [SIMPLE_MODE_NOTICE]: !simpleDue || afterWelcome === true ? false : afterWelcome === null || mausBotFirst || simpleBlocked ? null : true,
     [UPDATES_CONSENT_NOTICE]: consentNow,
     [TWO_PLACES_NOTICE]: twoFact,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AppWindow, Bot as BotIcon, Cloud, Download, Mail, Smartphone, Sparkles, type LucideIcon } from "lucide-react";
+import { AppWindow, Bot as BotIcon, Download, Mail, Smartphone, Sparkles, type LucideIcon } from "lucide-react";
 
 import { INTRO_CHIPS, setupSteps, type IntroChip, type SetupStep } from "@/lib/default-bot";
 import { t } from "@/lib/i18n";
@@ -10,12 +10,11 @@ import { engineReady } from "./EngineLibrary";
 import { ConnectAiDialog } from "./onboarding/ConnectAi";
 import { useWelcomeAi } from "./onboarding/welcome-ai";
 
-const STEPS: Record<SetupStep, { label: LocaleKey; icon: LucideIcon }> = {
+const STEPS: Record<Exclude<SetupStep, "cloud">, { label: LocaleKey; icon: LucideIcon }> = {
   ai: { label: "helperIntro.step.ai", icon: Sparkles },
   bots: { label: "helperIntro.step.bots", icon: BotIcon },
   apps: { label: "helperIntro.step.apps", icon: AppWindow },
   phone: { label: "helperIntro.step.phone", icon: Smartphone },
-  cloud: { label: "helperIntro.step.cloud", icon: Cloud },
 };
 
 /** Each step opens the app's own flow for it. */
@@ -39,12 +38,13 @@ export function HelperSetup() {
     team: Boolean(state.config?.team),
     remote: typeof window !== "undefined" && window.ogb?.remoteClient?.active === true,
   });
-  if (!steps.length) return null;
+  const visibleSteps = steps.filter((step): step is Exclude<SetupStep, "cloud"> => step !== "cloud");
+  if (!visibleSteps.length) return null;
   return (
     <div role="group" aria-label={t("helperIntro.setup")} data-helper-setup="" className="flex max-w-full flex-col items-start gap-1.5">
       <span className="text-[13px] text-ink-secondary">{t("helperIntro.setup")}</span>
       <div className="flex flex-wrap gap-1.5">
-        {steps.map((step) => {
+        {visibleSteps.map((step) => {
           const { label, icon: Icon } = STEPS[step];
           return (
             <button key={step} type="button" data-helper-step={step} onClick={() => {
@@ -60,12 +60,11 @@ export function HelperSetup() {
   );
 }
 
-const CHIPS: Record<IntroChip, { label: LocaleKey; icon: LucideIcon }> = {
+const CHIPS: Record<Exclude<IntroChip, "cloud">, { label: LocaleKey; icon: LucideIcon }> = {
   ai: { label: "helperIntro.chip.ai", icon: Sparkles },
   apps: { label: "helperIntro.chip.mail", icon: Mail },
   import: { label: "helperIntro.chip.skills", icon: Download },
   phone: { label: "helperIntro.chip.phone", icon: Smartphone },
-  cloud: { label: "helperIntro.chip.cloud", icon: Cloud },
 };
 
 /** Each chip opens the app's own flow for it; Connect an AI opens its dialog in place (IntroChips). */
@@ -89,8 +88,8 @@ export function IntroChips({ chips }: { chips: readonly IntroChip[] }) {
   const { dispatch } = useStore();
   const [tapped, setTapped] = useState<ReadonlySet<IntroChip>>(new Set());
   const [connecting, setConnecting] = useState(false);
-  const shown = chips.filter((chip) => !tapped.has(chip)).slice(0, INTRO_CHIPS);
-  const tap = (chip: IntroChip) => {
+  const shown = chips.filter((chip): chip is Exclude<IntroChip, "cloud"> => chip !== "cloud" && !tapped.has(chip)).slice(0, INTRO_CHIPS);
+  const tap = (chip: Exclude<IntroChip, "cloud">) => {
     setTapped((now) => new Set([...now, chip]));
     if (chip === "ai") return setConnecting(true);
     dispatch(chipAction(chip));
