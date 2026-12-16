@@ -432,7 +432,10 @@ for (const expected of [
 const extracted = mkdtempSync(path.join(tmpdir(), "omb-deb-verify-"));
 try {
   execFileSync("dpkg-deb", ["--extract", deb, extracted]);
-  const debAppRoot = path.join(extracted, "opt", "OpenMausBot");
+  const optRoot = path.join(extracted, "opt");
+  const appDirectories = readdirSync(optRoot).filter((entry) => statSync(path.join(optRoot, entry), { throwIfNoEntry: false })?.isDirectory());
+  if (appDirectories.length !== 1) fail(`expected one application directory under ${optRoot}, found ${appDirectories.join(", ")}`);
+  const debAppRoot = path.join(optRoot, appDirectories[0]);
   requireDirectoryMode(debAppRoot, 0o755);
   const debResources = path.join(debAppRoot, "resources");
   // Routes the in-app updater to the package-manager hand-off.
@@ -468,8 +471,8 @@ try {
   requireFile(scalableIcon);
   const desktop = readFileSync(desktopFile, "utf8");
   for (const expected of [
-    "Name=OpenMausBot",
-    "Exec=/opt/OpenMausBot/openmausbot %U",
+    "Name=乖乖AI",
+    `Exec=/opt/${appDirectories[0]}/openmausbot %U`,
     "Icon=openmausbot",
     "StartupWMClass=com.openmausbot.app",
     "Categories=Utility;",
