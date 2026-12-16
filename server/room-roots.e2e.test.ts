@@ -12,7 +12,6 @@ import { removeTempDir, waitForExit } from "./testing/cleanup.ts";
 import { freePortBlock } from "./testing/ports.ts";
 import { hostTimeout } from "./testing/host-timeout.ts";
 import { ownTurnText } from "./testing/room-handoff-agent.ts";
-import { withAnswer } from "./testing/your-computer.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const RERUN_NOTE = "OpenMausBot restarted while your previous turn here was running";
@@ -339,7 +338,12 @@ itHost("R5 queues a member's root on the computer seat at the wait ceiling, FIFO
     }), { mode: 0o600 });
     writeFileSync(join(data, "config.json"), JSON.stringify({ instances: { claude: {
       driver: "claudeAgent", config: { cli: join(ROOT, "server/testing/fake-claude-cli.ts") },
-      environment: { FAKE_CLAUDE_MODE: "slow", FAKE_CLAUDE_DUMP: dumpFile, FAKE_CLAUDE_SLOW_FINISH_GATE: finishFile },
+      environment: {
+        FAKE_CLAUDE_MODE: "slow",
+        FAKE_CLAUDE_USES_CLOUD_COMPUTER: "1",
+        FAKE_CLAUDE_DUMP: dumpFile,
+        FAKE_CLAUDE_SLOW_FINISH_GATE: finishFile,
+      },
     } } }));
     const proc = spawn(process.execPath, ["--import", pathToFileURL(join(ROOT, "server/testing/group-local-vm-hooks.mjs")).href,
       "--import", pathToFileURL(join(ROOT, "server/testing/desktop-parent.mjs")).href, join(ROOT, "server/index.ts")], {
@@ -370,13 +374,15 @@ itHost("R5 queues a member's root on the computer seat at the wait ceiling, FIFO
       const servers = Object.keys(dump?.mcpConfig?.mcpServers ?? {});
       throw new Error(`${error instanceof Error ? error.message : String(error)}\ncomputer server mounted: ${servers.includes("computer")}\nholder chat: ${JSON.stringify((transcript.body.messages ?? []).map((message: any) => [message.kind, message.from?.name, chipText(message)]))}`);
     });
-    expect(await withAnswer(base, held.threadId, gate(holderLaunch))).toEqual({ held: false, helpOpen: false });
+    expect(await gate(holderLaunch)).toEqual({ held: false, helpOpen: false });
     const { bot: waiter } = await apiOk("POST", "/api/bots", { name: "Seat Waiter" });
     const { task: wait } = await apiOk("POST", `/api/bots/${waiter.id}/tasks`, {});
     await apiOk("PATCH", `/api/bots/${waiter.id}/tasks/${wait.threadId}`, { surface: "local" });
     await apiOk("POST", `/api/bots/${waiter.id}/messages`, { text: "R5-DIRECT: use the screen too.", threadId: wait.threadId });
     await until(() => taskOf(waiter.id, wait.threadId), (task) => task?.busy === true);
-    expect((await withAnswer(base, wait.threadId, gate(await dumpFor(waiter.id)))).held).toBe(true);
+    // This turn explicitly chose the local computer, so the first screen call
+    // does not open a person-consent card. It waits at the shared seat instead.
+    expect((await gate(await dumpFor(waiter.id))).held).toBe(true);
     const direct = (await until(() => rootIn(wait.threadId), (row) => row?.status === "queued"))!;
     expect(direct).toMatchObject({ status: "queued", continuation: { note: expect.stringContaining(SEAT_FREE), count: 1 } });
     rmSync(dumpFile, { force: true });
