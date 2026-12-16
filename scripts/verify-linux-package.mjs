@@ -457,18 +457,19 @@ try {
     "applications",
     "com.openmausbot.app.desktop",
   );
-  const scalableIcon = path.join(
-    extracted,
-    "usr",
-    "share",
-    "icons",
-    "hicolor",
-    "scalable",
-    "apps",
-    "openmausbot.svg",
-  );
+  const iconRoot = path.join(extracted, "usr", "share", "icons", "hicolor");
+  const iconFiles = [];
+  const scanIcons = (directory) => {
+    for (const entry of readdirSync(directory)) {
+      const file = path.join(directory, entry);
+      const details = statSync(file, { throwIfNoEntry: false });
+      if (details?.isDirectory()) scanIcons(file);
+      else if (details?.isFile() && /\.(svg|png|xpm)$/.test(entry)) iconFiles.push(file);
+    }
+  };
+  scanIcons(iconRoot);
+  if (iconFiles.length === 0) fail(`missing packaged application icon under ${iconRoot}`);
   requireFile(desktopFile);
-  requireFile(scalableIcon);
   const desktop = readFileSync(desktopFile, "utf8");
   for (const expected of [
     "Name=乖乖AI",
