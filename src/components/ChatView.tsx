@@ -193,6 +193,7 @@ export function ErrorRow({
   const { capabilities, ready } = useDesktopCapabilities();
   const failedPermissions = missingMacCuaPermissions(message);
   const currentPermissions = missingMacCuaPermissions(capabilities.localComputer.message);
+  const evidenceRequired = /the bot's reply isn't proof the work was done/i.test(message);
   const macCuaReason = ready && capabilities.host.platform === "darwin" &&
     capabilities.localComputer.available === false && capabilities.localComputer.reasonCode !== "remote-server" &&
     (message.startsWith(THIS_COMPUTER_NOT_READY) || /^OpenMausBot can't use this computer yet\s*[—-]/i.test(message)) &&
@@ -200,9 +201,8 @@ export function ErrorRow({
     ? macCuaPermissionMessage(currentPermissions)
     : null;
   const originalHeadline = macCuaReason ?? plainHeadline ?? message;
-  const headline = macCuaDriverDetail(localizeUserFacingError(originalHeadline));
+  const headline = evidenceRequired ? "当前步骤尚未完成" : macCuaDriverDetail(localizeUserFacingError(originalHeadline));
   const unfinishedWork = /当前步骤尚未完成|任务仍未结束|任务未完成/.test(headline);
-  const evidenceRequired = /the bot's reply isn't proof the work was done/i.test(message);
   const concurrencyLimited = /Concurrency limit exceeded/i.test(message);
   const usageUrl = action ? null : message.includes("subscription_sharing_usage_limit_exceeded") ? CHATGPT_USAGE_URL : codexUsageLimitReached(message) ? CODEX_USAGE_URL : null;
   return (
@@ -212,7 +212,12 @@ export function ErrorRow({
           <AlertTriangle size={15} className={`mt-0.5 shrink-0 ${unfinishedWork ? "text-warning" : ""}`} />
           <span className="min-w-0 break-words">{headline}</span>
         </div>
-        {originalHeadline !== message && <details className="mt-2 text-[12px] text-ink-secondary"><summary className="cursor-pointer">{macCuaReason ? t("computer.mac.permission.driverDetail") : t("chat.error.details")}</summary><p className="mt-1 break-words">{macCuaDriverDetail(localizeUserFacingError(message))}</p></details>}
+        {evidenceRequired ? (
+          <div className="mt-2 border-t border-hairline/50 pt-2 text-[12px] leading-relaxed text-ink-secondary">
+            <div className="font-medium text-ink">{t("chat.error.details")}</div>
+            <p className="mt-1 break-words">{macCuaDriverDetail(localizeUserFacingError(message))}</p>
+          </div>
+        ) : originalHeadline !== message && <details className="mt-2 text-[12px] text-ink-secondary"><summary className="cursor-pointer">{macCuaReason ? t("computer.mac.permission.driverDetail") : t("chat.error.details")}</summary><p className="mt-1 break-words">{macCuaDriverDetail(localizeUserFacingError(message))}</p></details>}
         {macCuaReason &&
           <MacCuaRecoveryActions reason={message} />}
         {usageUrl ? (

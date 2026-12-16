@@ -741,7 +741,6 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
               }
               if (/\b(?:tools|tool calling|function calling) (?:is|are) not supported\b/i.test(error.message)) throw error;
               if (error instanceof UnsupportedChatToolsError) throw error;
-              if (verdict.reason === "connection_reset") throw error;
               // Once a call has been handled, never replay it through a turn retry.
               if (options.retryScale === undefined || abort.signal.aborted || streamed || seenCalls.size ||
                   error instanceof ChatProtocolError || !verdict.transient || attempt >= RETRY_MAX_ATTEMPTS - 1) throw error;

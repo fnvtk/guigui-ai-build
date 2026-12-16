@@ -263,10 +263,10 @@ const TOOL_DEFINITIONS = [
   {
     name: "select_computer",
     description:
-      "Choose where this conversation does computer work. Only a person's own message may call this once per request. Never call it from a teammate, routine, webhook, continuation or room; use the current computer. Call with no arguments to inspect actual available choices and the current place. For a task needing computer interaction, select local or browser, or auto to choose a suitable available place. A pending result means end this turn immediately: OpenMausBot updates the conversation selector and resumes the original request with that place's real tools. Do not use the old tools after requesting a switch, repeat the task, or claim the action is done. This cannot change permissions, override Off, or switch a teammate/routine/channel.",
+      "选择此对话执行电脑工作的地方。只有用户自己的消息可以在每次请求中调用一次。调用时不带参数可查看真实可用选项和当前位置；选项包含本机、远程云端电脑、远程虚拟机和内置浏览器。需要操作用户已配对的手机时，直接使用当前对话已挂载的 PHONE 工具；手机是否可用由配对状态决定。待处理结果必须立即结束本轮，系统会挂载真实工具后自动恢复原请求。不要继续使用旧工具、重复操作或在没有执行证据时声称完成。",
     inputSchema: { type: "object", additionalProperties: false, properties: {
-      surface: { type: "string", enum: ["auto", "local", "browser"],
-        description: "auto = suitable available place, local = the user's desktop, browser = built-in browser. Omit to list." },
+      surface: { type: "string", enum: ["auto", "cloud", "vm", "local", "browser"],
+        description: "auto = 自动选择；cloud = 远程云端电脑；vm = 远程虚拟机；local = 用户本机；browser = 内置浏览器。省略表示查看选项。手机控制使用已挂载的 PHONE 工具，不通过此字段选择。" },
     } },
   },
   {

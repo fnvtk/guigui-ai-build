@@ -401,13 +401,34 @@ describe("coordinate_bots", () => {
       bot_ids: ["bot-dev"],
       message: "Check the failing integration.",
     }, context({
-      client: {
-        api: async () => { throw new Error("MCP request timed out"); },
-        apiResponse: async () => ({ ok: true, status: 200, body: {} }),
-      },
+      client: { api: async () => ({}), apiResponse: async () => { throw new Error("MCP request timed out"); } },
     }));
     expect(result).toEqual({
       text: "coordinate_bots could not confirm dispatch: MCP request timed out. The remote outcome is unknown. Check assignment_status first; if no assignment exists, call list_bots or list_room_targets for the exact reachable recipient before retrying.",
+      isError: true,
+    });
+  });
+
+  it("returns a definite coordination refusal without marking the dispatch outcome unknown", async () => {
+    const detail = 'No bot with id or name "Nobody" — call list_bots and copy the exact id from the result.';
+    const result = await callTool("coordinate_bots", {
+      bot_ids: ["Nobody"],
+      message: "Check the failing integration.",
+    }, context({
+      client: { api: async () => ({}), apiResponse: async () => ({ ok: false, status: 403, body: { error: detail } }) },
+    }));
+    expect(result).toEqual({ text: detail, isError: true });
+  });
+
+  it("keeps a post-dispatch conflict on the assignment-status recovery path", async () => {
+    const result = await callTool("coordinate_bots", {
+      bot_ids: ["bot-dev"],
+      message: "Check the failing integration.",
+    }, context({
+      client: { api: async () => ({}), apiResponse: async () => ({ ok: false, status: 409, body: { error: "A recipient may already have received this work." } }) },
+    }));
+    expect(result).toEqual({
+      text: "coordinate_bots could not confirm dispatch: A recipient may already have received this work. The remote outcome is unknown. Check assignment_status first; if no assignment exists, call list_bots or list_room_targets for the exact reachable recipient before retrying.",
       isError: true,
     });
   });

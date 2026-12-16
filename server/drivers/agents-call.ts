@@ -297,9 +297,9 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
         isError: true,
       };
     }
-    let r: Json;
+    let response: Awaited<ReturnType<HarnessClient["apiResponse"]>>;
     try {
-      r = await api("/api/internal/coordinate-bots", { method: "POST", body: JSON.stringify({
+      response = await apiResponse("/api/internal/coordinate-bots", { method: "POST", body: JSON.stringify({
         groupId: typeof canonical.group_id === "string" && canonical.group_id.trim() ? canonical.group_id.trim() : undefined, botIds: ids, message: canonical.message,
         reason: typeof canonical.reason === "string" && canonical.reason.trim() ? canonical.reason.trim() : undefined,
         rework: canonical.rework,
@@ -311,10 +311,19 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       return {
-        text: coordinationFailure(`coordinate_bots could not confirm dispatch: ${detail}. The remote outcome is unknown.`),
+        text: coordinationFailure(`coordinate_bots could not confirm dispatch: ${detail.replace(/[.;。]+$/, "")}. The remote outcome is unknown.`),
         isError: true,
       };
     }
+    if (!response.ok) {
+      const detail = String(response.body.error ?? `HTTP ${response.status}`);
+      if (response.status < 500 && response.status !== 409) return { text: detail, isError: true };
+      return {
+        text: coordinationFailure(`coordinate_bots could not confirm dispatch: ${detail.replace(/[.;。]+$/, "")}. The remote outcome is unknown.`),
+        isError: true,
+      };
+    }
+    const r = response.body;
     if (r.error) return { text: coordinationFailure(String(r.error)), isError: true };
     return { text: JSON.stringify(r) };
   }
@@ -402,8 +411,8 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
     };
   }
   if (name === "select_computer") {
-    if (args.surface !== undefined && (typeof args.surface !== "string" || !["auto", "local", "browser"].includes(args.surface))) {
-      return { text: "Choose auto, local or browser; omit surface to inspect available choices.", isError: true };
+    if (args.surface !== undefined && (typeof args.surface !== "string" || !["auto", "cloud", "vm", "local", "browser"].includes(args.surface))) {
+      return { text: "可选 auto、cloud、vm、local 或 browser；省略 surface 可查看实际可用选项。手机控制请使用已挂载的 PHONE 工具。", isError: true };
     }
     try {
       const { ok, status, body } = await apiResponse("/api/internal/computer/select", args.surface === undefined ? undefined : {

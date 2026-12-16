@@ -402,13 +402,17 @@ describe("thread control placement", () => {
     }
   });
   it("uses a neutral status card for unfinished work that needs continuation", () => {
+    const secret = "sk-test-1234567890abcdef";
     const markup = renderToStaticMarkup(createElement(ErrorRow, {
-      message: "The bot's reply isn't proof the work was done; the failed step shows the error.",
+      message: `Stopped because the tool call “fangshitong_source_read_text_file” failed. API key: ${secret}. The bot's reply isn't proof the work was done; the failed step shows the error.`,
       onRetry: () => {},
     }));
     expect(markup).toContain("bg-warning/10");
     expect(markup).not.toContain("bg-danger/10");
     expect(markup).toContain("当前步骤尚未完成");
+    expect(markup).toContain("失败步骤：“房市通数据工具” 调用失败");
+    expect(markup).toContain("API 密钥: «redacted");
+    expect(markup).not.toContain(secret);
     expect(markup).not.toContain('class="ui-button ui-button-md');
   });
   it("directs ChatGPT plan limits to usage settings rather than repeatedly retrying", () => {

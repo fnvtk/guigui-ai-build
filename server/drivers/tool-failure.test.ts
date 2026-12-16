@@ -29,13 +29,15 @@ describe("why a chat turn stopped on a tool call", () => {
 
   it("adds a recovery path for computer, hand-off and page failures", () => {
     expect(toolFailureMessage(["computer_list_apps"], [])).toContain("自动调用 select_computer");
-    expect(toolFailureMessage(["select_computer"], [])).toContain("call select_computer with no arguments");
+    expect(toolFailureMessage(["select_computer"], [])).toContain("调用 select_computer（不带参数）");
     expect(toolFailureMessage(["coordinate_bots"], [])).toContain("call list_bots or list_room_targets");
     expect(toolFailureMessage(["agents_show_html"], [])).toContain("call show_html with html, jsx or path");
     expect(toolFailureMessage(["agent_browser_wait_for_text"], [])).toContain("treat the page result as unverified");
     expect(toolFailureMessage(["browser_agent_browser_click"], [])).toContain("confirm the target still exists");
     expect(toolFailureMessage(["agents_coordinate_bots", "browser_agent_browser_click"], [])).toContain("call list_bots or list_room_targets");
     expect(toolFailureMessage(["agents_coordinate_bots", "browser_agent_browser_click"], [])).toContain("confirm the target still exists");
+    expect(isRecoverableToolFailure("fetch")).toBe(true);
+    expect(isRecoverableToolFailure("file_fetch")).toBe(true);
   });
 });
 

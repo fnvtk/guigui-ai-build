@@ -11,7 +11,7 @@ function recoveryHint(name: string): string | undefined {
     return "电脑应用列表读取失败，系统会自动调用 select_computer 检查可用电脑并继续原任务；仅在没有可用电脑时提示你处理屏幕连接。";
   }
   if (/select_computer|computer/i.test(name)) {
-    return "For a computer failure, call select_computer with no arguments to inspect the available choices. If none are available, open the Screen panel, configure or reconnect a computer, then retry the original request.";
+    return "电脑控制失败时，先调用 select_computer（不带参数）查看可用电脑；如果需要远程电脑，请选择已连接的云端或远程桌面。没有可用设备时，打开屏幕面板配置或重新连接后再继续原请求。";
   }
   if (/coordinate_bots|delegate_bot|ask_bot|start_thread|post_to_room/i.test(name)) {
     return "For a teammate hand-off failure, call list_bots or list_room_targets, copy an exact reachable id, and retry only after checking that no assignment was already created.";
@@ -65,7 +65,7 @@ export function isCredentialToolFailure(name: string): boolean {
 
 export function isRecoverableToolFailure(name: string): boolean {
   return isCredentialToolFailure(name)
-    || /computer_list_apps|list_apps|browser.*click|agent_browser_click|wait_ms|wait_for|wait_for_load|wait_for_text|timeout|snapshot|read_text_file|source_read/i.test(name);
+    || /computer_list_apps|list_apps|browser.*click|agent_browser_click|wait_ms|wait_for|wait_for_load|wait_for_text|timeout|snapshot|read_text_file|source_read|(?:^|[_-])fetch(?:[_-]|$)|file_fetch|download/i.test(name);
 }
 
 export const RECOVERABLE_WAIT_ROUNDS = 3;

@@ -361,12 +361,19 @@ itHost("R5 queues a member's root on the computer seat at the wait ceiling, FIFO
 
     const { bot: holder } = await apiOk("POST", "/api/bots", { name: "Seat Holder" });
     const { task: held } = await apiOk("POST", `/api/bots/${holder.id}/tasks`, {});
+    await apiOk("PATCH", `/api/bots/${holder.id}/tasks/${held.threadId}`, { surface: "local" });
     await apiOk("POST", `/api/bots/${holder.id}/messages`, { text: "Hold the screen slowly.", threadId: held.threadId });
     await until(() => taskOf(holder.id, held.threadId), (task) => task?.busy === true);
-    // On Auto the person is asked once before each turn first uses their computer.
-    expect(await withAnswer(base, held.threadId, gate(await dumpFor(holder.id)))).toEqual({ held: false, helpOpen: false });
+    const holderLaunch = await dumpFor(holder.id).catch(async (error) => {
+      const transcript = await api("GET", `/api/threads/${held.threadId}/messages?limit=100`);
+      const dump = existsSync(dumpFile) ? JSON.parse(readFileSync(dumpFile, "utf8")) : null;
+      const servers = Object.keys(dump?.mcpConfig?.mcpServers ?? {});
+      throw new Error(`${error instanceof Error ? error.message : String(error)}\ncomputer server mounted: ${servers.includes("computer")}\nholder chat: ${JSON.stringify((transcript.body.messages ?? []).map((message: any) => [message.kind, message.from?.name, chipText(message)]))}`);
+    });
+    expect(await withAnswer(base, held.threadId, gate(holderLaunch))).toEqual({ held: false, helpOpen: false });
     const { bot: waiter } = await apiOk("POST", "/api/bots", { name: "Seat Waiter" });
     const { task: wait } = await apiOk("POST", `/api/bots/${waiter.id}/tasks`, {});
+    await apiOk("PATCH", `/api/bots/${waiter.id}/tasks/${wait.threadId}`, { surface: "local" });
     await apiOk("POST", `/api/bots/${waiter.id}/messages`, { text: "R5-DIRECT: use the screen too.", threadId: wait.threadId });
     await until(() => taskOf(waiter.id, wait.threadId), (task) => task?.busy === true);
     expect((await withAnswer(base, wait.threadId, gate(await dumpFor(waiter.id)))).held).toBe(true);

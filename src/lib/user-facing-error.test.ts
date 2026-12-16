@@ -17,6 +17,10 @@ describe("localizeUserFacingError", () => {
   });
   it("translates coordination failures", () => {
     expect(localizeUserFacingError("agents_coordinate_bots failed")).toContain("机器人协作分派未确认成功");
+    expect(localizeUserFacingError('No bot with id or name "Nobody" — call list_bots and copy the exact id from the result.'))
+      .toBe("没有找到指定队友。请从可联系的队友列表中选择准确对象。");
+    expect(localizeUserFacingError('2 reachable teammates are named "Alex" — call list_bots and use the id of the one you mean'))
+      .toBe("存在多个同名队友，无法确定派给谁。请从可联系的队友列表中选择准确对象。");
   });
   it("translates missing API key setup guidance", () => {
     expect(localizeUserFacingError("No API key — open Settings → API keys.")).toBe("未设置 API 密钥，请打开“设置 → API 密钥”完成配置。");
@@ -34,6 +38,8 @@ describe("localizeUserFacingError", () => {
   it("translates retry envelopes and screen-panel guidance", () => {
     expect(localizeUserFacingError("Failed after one automatic retry: 乖乖AI can't use this computer yet — check")).toContain("自动重试一次后仍未完成");
     expect(localizeUserFacingError("Check it in the Screen panel.")).toBe("请在“屏幕”面板中检查。");
+    expect(localizeUserFacingError("Navigation failed: net::ERR_SOCKS_CONNECTION_FAILED"))
+      .toBe("内置浏览器无法连接代理服务，当前不能打开网页。请先检查虚拟机网络和代理服务状态，恢复连接后再继续原任务。");
   });
 
   it("translates routine and coordination tool failures", () => {
@@ -48,13 +54,17 @@ describe("localizeUserFacingError", () => {
     expect(localizeUserFacingError("OpenMausBot restarted while this routine was running")).toBe("乖乖AI在任务执行期间重启，任务未完成，请重新运行。");
   });
 
-  it("translates the tool-failure card without calling proof 执行凭据, and keeps the step open for saved or in-app credentials", () => {
-    const zh = localizeUserFacingError("Stopped because the tool call “fangshitong_source_read_text_file” failed. The bot's reply isn't proof the work was done; the failed step shows the error.");
+  it("translates the tool-failure card without guessing a credential workflow", () => {
+    const secret = "sk-test-1234567890abcdef";
+    const zh = localizeUserFacingError(`Stopped because the tool call “fangshitong_source_read_text_file” failed. API key: ${secret}. The bot's reply isn't proof the work was done; the failed step shows the error.`);
     expect(zh).toContain("当前步骤尚未完成");
+    expect(zh).toContain("失败步骤：“房市通数据工具” 调用失败");
     expect(zh).not.toContain("机器人回复不能作为工作已完成的证明");
-    expect(zh).toContain("请查看失败步骤的具体结果");
+    expect(zh).toContain("请按失败信息处理后再继续");
     expect(zh).not.toContain("执行凭据");
-    expect(zh).toContain("继续处理");
-    expect(zh).toContain("登录卡片");
+    expect(zh).not.toContain("登录卡片");
+    expect(zh).toContain("避免重复提交");
+    expect(zh).not.toContain(secret);
+    expect(zh).toContain("redacted");
   });
 });

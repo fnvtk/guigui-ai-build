@@ -223,7 +223,7 @@ describe("control-omb ui drives the real renderer", () => {
 
     await expect.poll(() => evaluate(`${row}.querySelector('[data-key-check]')?.disabled ?? null`), { timeout: 10_000 }).toBe(false);
     await evaluate(`${row}.querySelector('[data-key-check]').click(); true`);
-    await expect.poll(() => evaluate("window.keyTests")).toEqual([{ provider: "openaiCompat" }]);
+    await expect.poll(() => evaluate("window.keyTests")).toEqual([{ provider: "openaiCompat", url: "http://127.0.0.1:1/v1" }]);
     await expect.poll(verdict).toBe("Saved key: Model catalog reachable: fixture-model. Authentication and chat not verified.");
 
     await replace();
