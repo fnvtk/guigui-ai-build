@@ -253,7 +253,7 @@ async function startEmbedded(binary, signal) {
     if (!screenCaptureWorks) {
       try {
         const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: 8, height: 8 } });
-        screenCaptureWorks = sources.length > 0 && sources.some((source) => !source.thumbnail.isEmpty());
+        screenCaptureWorks = sources.some((source) => !source.thumbnail.isEmpty());
         if (screenCaptureWorks) macPermissions = { ...macPermissions, screenRecording: "granted" };
       } catch {
         screenCaptureWorks = false;
