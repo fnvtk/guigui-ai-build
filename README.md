@@ -16,7 +16,9 @@
 
 [查看全部版本和历史下载](https://github.com/fnvtk/guigui-ai-build/releases)
 
-当前可下载版本：`v0.1.144` · 视窗电脑六十四位安装包
+当前可下载版本：`v0.1.160` · GitHub Release 已发布
+
+源码最新版本：`v0.1.162`（`release/v0.1.162` 分支；该版本源码已同步，安装包发布后会更新本页下载链接）
 
 </div>
 
@@ -32,12 +34,14 @@
 
 | 版本 | 适用设备 | 下载 | 状态 |
 | --- | --- | --- | --- |
-| `v0.1.144` | 视窗电脑六十四位 | [下载安装包](https://github.com/fnvtk/guigui-ai-build/releases/latest/download/Ai-0.1.144-setup.exe) | 当前推荐 |
-| `v0.1.144` | 苹果电脑芯片版 | [下载安装包](https://github.com/fnvtk/guigui-ai-build/releases/latest/download/Ai-0.1.144-arm64.dmg) | 当前推荐 |
-| `v0.1.144` | 苹果电脑英特尔版 | [下载安装包](https://github.com/fnvtk/guigui-ai-build/releases/latest/download/Ai-0.1.144-x64.dmg) | 当前推荐 |
-| `v0.1.138` | Linux 电脑 | 暂未发布 | 等待 Linux 六十四位构建机 |
+| `v0.1.160` | 视窗电脑六十四位 | [下载安装包](https://github.com/fnvtk/guigui-ai-build/releases/latest/download/Ai-0.1.160-setup.exe) | 当前可下载 |
+| `v0.1.160` | 苹果电脑芯片版 | 暂未发布 | 等待对应 Release 资产 |
+| `v0.1.160` | 苹果电脑英特尔版 | 暂未发布 | 等待对应 Release 资产 |
+| `v0.1.162` | Linux 电脑 | 暂未发布 | 等待 Linux 六十四位构建机 |
 
-每个版本的安装程序、更新文件和校验信息，都放在对应的 GitHub 版本页面中。以后新增版本时，会继续按这个格式整理，用户只需打开“全部版本和历史下载”即可选择。
+GitHub Release 当前最新发布版本是 `v0.1.160`，目前可直接下载的资产以版本页面为准。源码分支已更新到 `v0.1.162`，但源码版本不等于已发布安装包；只有经过构建和发布后，才会把对应下载链接标为可下载。
+
+每个版本的安装程序、更新文件和校验信息，都放在对应的 GitHub 版本页面中。
 
 ## 安装与使用
 
