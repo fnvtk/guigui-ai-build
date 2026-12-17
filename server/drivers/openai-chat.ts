@@ -159,6 +159,7 @@ class UnsupportedChatToolsError extends Error {}
 const MAX_CHAT_ROUNDS = 64;
 const MAX_TURN_TOOL_CALLS = 200;
 const MAX_ANNOUNCEMENT_NUDGES = 3;
+const MAX_ZERO_ANSWER_CORRECTIONS = 1;
 const stoppedAfter = (count: string) =>
   `Stopped after ${count} without a final answer. The steps so far already ran, so ask only for what's left.`;
 
@@ -640,6 +641,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
       let failure: string | undefined;
       let toolFailed = false;
       let correctiveRounds = 0;
+      let zeroAnswerCorrections = 0;
       const denials: string[] = [], failedCalls: string[] = [];
       let personInterventionNeeded = false;
       let coordinationRecoveryNeeded = false;
@@ -786,6 +788,18 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
               }
               stopReason = "tool_error";
               throw new ChatProtocolError(toolFailureMessage(failedCalls, denials.filter((name) => name !== ASK_USER_TOOL)));
+            }
+            const toolEvidenceHasPositiveNumber = messages.some((message) =>
+              message.role === "tool" && /\b(?:[1-9]\d{2,}|[1-9]\d*)\b/.test(typeof message.content === "string" ? message.content : ""),
+            );
+            if (/^\s*0(?:\s*(?:项|个|条|件))?[。.!！]?\s*$/.test(reply) &&
+                toolEvidenceHasPositiveNumber && zeroAnswerCorrections < MAX_ZERO_ANSWER_CORRECTIONS) {
+              zeroAnswerCorrections += 1;
+              messages.push({
+                role: "user",
+                content: "[乖乖AI校验：工具结果中包含明确的非零数据。请只根据刚才工具返回的原始结果重新计算并回答，不能把未读取、解析失败或不确定写成 0；如果结果确实无法确定，请明确说明无法确定。]",
+              });
+              continue;
             }
             if (options.nudgeAnnouncedAction && tools.definitions.length && announcesAction(completion.text)) {
               if (nudges >= MAX_ANNOUNCEMENT_NUDGES || turnEntry.ending) {
