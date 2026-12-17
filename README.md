@@ -14,9 +14,9 @@
 
 [查看全部版本和历史下载](https://github.com/fnvtk/guigui-ai-build/releases)
 
-当前可下载版本：`v0.1.160` · GitHub Release 已发布
+当前统一版本：`v0.1.162` · 源码与 macOS 安装包已发布
 
-源码最新版本：`v0.1.162`（`release/v0.1.162` 分支；该版本源码已同步，安装包发布后会更新本页下载链接）
+Windows 安装包和 Linux 安装包正在等待对应平台构建完成；平台状态以本页表格和 GitHub Release 资产为准
 
 </div>
 
@@ -32,14 +32,14 @@
 
 | 版本 | 适用设备 | 下载 | 状态 |
 | --- | --- | --- | --- |
-| `v0.1.160` | 视窗电脑六十四位 | [下载安装包](https://github.com/fnvtk/guigui-ai-build/releases/latest/download/Ai-0.1.160-setup.exe) | 当前可下载 |
-| `v0.1.160` | 苹果电脑芯片版 | 暂未发布 | 等待对应 Release 资产 |
-| `v0.1.160` | 苹果电脑英特尔版 | 暂未发布 | 等待对应 Release 资产 |
-| `v0.1.162` | Linux 电脑 | 暂未发布 | 等待 Linux 六十四位构建机 |
+| `v0.1.162` | Windows 电脑（x64） | 暂未发布 | 等待 Windows 构建资产 |
+| `v0.1.162` | macOS Apple 芯片（arm64） | [下载 DMG](https://github.com/fnvtk/guigui-ai-build/releases/download/v0.1.162/Ai-0.1.162-arm64.dmg) | 当前可下载 |
+| `v0.1.162` | macOS Intel 芯片（x64） | [下载 DMG](https://github.com/fnvtk/guigui-ai-build/releases/download/v0.1.162/Ai-0.1.162-x64.dmg) | 当前可下载 |
+| `v0.1.162` | Linux 电脑（x64） | 暂未发布 | 等待 Linux 构建资产 |
 
-GitHub Release 当前最新发布版本是 `v0.1.160`，目前可直接下载的资产以版本页面为准。源码分支已更新到 `v0.1.162`，但源码版本不等于已发布安装包；只有经过构建和发布后，才会把对应下载链接标为可下载。
+本项目当前统一版本号为 `v0.1.162`。首页表格按平台分别说明，避免把 Windows、macOS 和 Linux 的文件混用。macOS Apple 芯片和 Intel 芯片安装包已经发布在 [v0.1.162 Release](https://github.com/fnvtk/guigui-ai-build/releases/tag/v0.1.162)；Windows 与 Linux 资产完成对应平台构建后，会继续补充到同一个 Release。
 
-每个版本的安装程序、更新文件和校验信息，都放在对应的 GitHub 版本页面中。
+每个平台的安装程序、更新文件和校验信息，都放在同一个 GitHub 版本页面中。
 
 ## 安装与使用
 
@@ -68,8 +68,9 @@ GitHub Release 当前最新发布版本是 `v0.1.160`，目前可直接下载的
 
 ## 下载说明
 
-- 视窗电脑：下载页面中的安装程序，适用于常见的六十四位电脑。
-- 苹果电脑：请在版本页面选择对应芯片的安装文件。
+- Windows：等待 `v0.1.162` 的 Windows x64 安装包发布。
+- macOS Apple 芯片：下载 `Ai-0.1.162-arm64.dmg`。
+- macOS Intel 芯片：下载 `Ai-0.1.162-x64.dmg`。
 - 苹果电脑芯片版适用于较新的苹果电脑，英特尔版适用于英特尔处理器苹果电脑。
 - Linux 版本需要在 Linux 六十四位构建机上完成打包，当前页面不会放置未验证的下载链接。
 - 如果浏览器提示文件较大，请等待下载完成后再运行安装程序。
